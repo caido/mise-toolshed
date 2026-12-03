@@ -1,9 +1,10 @@
 import { parseYamlKey, yamlScalar } from "../../shared/src/yaml-scan.js";
 import {
   braceDelta,
-  readTomlString,
+  openTomlMultiline,
   tomlAssignment,
   tomlHeader,
+  tomlStringValue,
   unquoteTomlKey,
 } from "../../shared/src/toml-scan.js";
 import type { Finding } from "../../shared/src/types.js";
@@ -123,36 +124,17 @@ function readMiseSetting(text: string): MiseSetting | undefined {
     const selected =
       (section === "root" && assignment.key === "settings.minimum_release_age") ||
       (section === "settings" && assignment.key === "minimum_release_age");
-    const opened = openMultiline(assignment.value);
+    const opened = openTomlMultiline(assignment.value);
     if (opened) {
       if (selected) seen = { line: lineNo, value: undefined };
       multiline = opened;
       continue;
     }
-    if (selected) seen = { line: lineNo, value: tomlString(assignment.value) };
+    if (selected) seen = { line: lineNo, value: tomlStringValue(assignment.value) };
     const depth = braceDelta(assignment.value);
     if (depth > 0) braceDepth = depth;
   }
   return seen;
-}
-
-function openMultiline(value: string): '"' | "'" | null {
-  const trimmed = value.trimStart();
-  if (trimmed.startsWith('"""')) return trimmed.slice(3).includes('"""') ? null : '"';
-  if (trimmed.startsWith("'''")) return trimmed.slice(3).includes("'''") ? null : "'";
-  return null;
-}
-
-function tomlString(value: string): string | undefined {
-  const trimmed = value.trim();
-  if (trimmed.startsWith('"""') || trimmed.startsWith("'''")) {
-    const quote = trimmed.slice(0, 3);
-    const end = trimmed.indexOf(quote, 3);
-    if (end === -1) return undefined;
-    return trimmed.slice(3, end).trim();
-  }
-  if (!trimmed.startsWith('"') && !trimmed.startsWith("'")) return undefined;
-  return readTomlString(trimmed)?.trim();
 }
 
 function finding(path: string, line: number, message: string): Finding {

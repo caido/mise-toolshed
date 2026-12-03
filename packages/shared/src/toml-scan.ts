@@ -100,6 +100,25 @@ export function scanToml(
   return { strings, depth, broken, sawTable };
 }
 
+export function openTomlMultiline(value: string): '"' | "'" | null {
+  const trimmed = value.trimStart();
+  if (trimmed.startsWith('"""')) return trimmed.slice(3).includes('"""') ? null : '"';
+  if (trimmed.startsWith("'''")) return trimmed.slice(3).includes("'''") ? null : "'";
+  return null;
+}
+
+export function tomlStringValue(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (trimmed.startsWith('"""') || trimmed.startsWith("'''")) {
+    const quote = trimmed.slice(0, 3);
+    const end = trimmed.indexOf(quote, 3);
+    if (end === -1) return undefined;
+    return trimmed.slice(3, end).trim();
+  }
+  if (!trimmed.startsWith('"') && !trimmed.startsWith("'")) return undefined;
+  return readTomlString(trimmed)?.trim();
+}
+
 export function braceDelta(text: string): number {
   let depth = 0;
   let quote: '"' | "'" | null = null;
