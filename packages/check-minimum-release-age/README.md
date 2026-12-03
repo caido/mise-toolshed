@@ -16,7 +16,7 @@ The walk does not follow symbolic links. A directory named `node_modules`, `.git
 
 ## Supported files
 
-A file is classified by its path relative to the scanned directory, with `/` separators. Anything that does not match a subsection below is ignored. A directory with neither file exits 0.
+A file is classified by its path relative to the scanned directory, with `/` separators. Anything that does not match a subsection below is ignored. A directory with none of these files exits 0.
 
 A file that cannot be read is one finding:
 
@@ -53,7 +53,7 @@ Any file named `pyproject.toml` or `uv.toml`, at any depth. Each file is judged 
 
 `uv.toml` whose parent directory is `.mise` is also a mise config. It keeps the mise rule above and this uv rule. `pyproject.toml` is not a mise config.
 
-In `pyproject.toml`, the required `exclude-newer` is a TOML string under `[tool.uv]`, or `tool.uv.exclude-newer` before the first table, or `uv.exclude-newer` under `[tool]`. `[tool."uv"]` is that table. `["tool.uv"]` is one key and is not. In `uv.toml`, the required `exclude-newer` is a TOML string before the first table. A missing key is `exclude-newer is not set` on line 1. The last assignment of one key wins. A different dotted key is judged on its own, so `tool.uv.pip.exclude-newer` does not replace `tool.uv.exclude-newer`. An `exclude-newer` in another table, including `[tool.uv.pip]`, `[pip]`, and an index table, does not satisfy the required key. That assignment is still judged on its own line. Text inside a string or an array is not a setting. A backslash before a quote does not end a multiline basic string.
+In `pyproject.toml`, the required `exclude-newer` is a TOML string under `[tool.uv]`, or `tool.uv.exclude-newer` before the first table, or `uv.exclude-newer` under `[tool]`. `[tool."uv"]` is that table. `["tool.uv"]` is one key and is not. In `uv.toml`, the required `exclude-newer` is a TOML string before the first table. A missing key is `exclude-newer is not set` on line 1. The last assignment of one key wins. A different dotted key is judged on its own, so `tool.uv.pip.exclude-newer` does not replace `tool.uv.exclude-newer`. An `exclude-newer` in another table, including `[tool.uv.pip]`, `[pip]`, an index table, and an inline table such as `pip = { exclude-newer = "1 day" }`, does not satisfy the required key. That assignment is still judged on its own line. Text inside a string or an array is not a setting. A backslash before a quote does not end a multiline basic string.
 
 The string must be a duration of at least 7 days. uv accepts a friendly duration and an ISO 8601 duration. A day is 24 hours. A multiline string is the text inside the quotes. A leading `-` uses the magnitude, so `-7 days` passes and `-6 days` does not. `7 days`, `1 week`, `168 hours`, `7d`, `P7D`, and `PT168H` pass. `6 days`, `1 day`, and `P6D` do not. A year or a month is not a duration, including `1 year`, `1 month`, `P1Y`, and `P1M`. `false` disables the setting.
 

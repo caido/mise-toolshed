@@ -35,6 +35,10 @@ type AgeTarget = {
 
 type Container = { readonly depth: number; readonly multiline: '"' | "'" | null };
 
+type InlineEntry = { readonly key: string; readonly value: string };
+
+type InlineFrame = { prefix: readonly string[]; depth: number };
+
 const CLOSED: Container = { depth: 0, multiline: null };
 
 export function judgeUvFile(
@@ -42,30 +46,30 @@ export function judgeUvFile(
   text: string,
   kind: UvFileKind,
 ): readonly Finding[] {
-  const read = readUv(text, kind);
+  const read = parseUv(text, kind);
   const findings: Finding[] = [];
   if (read.age === undefined) findings.push(finding(relativePath, 1, NOT_SET));
-  else if (!ageCoversSevenDays(read.age.value)) {
+  else if (!isAtLeastSevenDays(read.age.value)) {
     findings.push(finding(relativePath, read.age.line, TOO_LOW));
   }
   for (const age of read.otherAges) {
-    if (!ageCoversSevenDays(age.value)) findings.push(finding(relativePath, age.line, TOO_LOW));
+    if (!isAtLeastSevenDays(age.value)) findings.push(finding(relativePath, age.line, TOO_LOW));
   }
   for (const line of read.packageLines) findings.push(finding(relativePath, line, PACKAGE_SET));
   return findings;
 }
 
-function ageCoversSevenDays(value: string | undefined): boolean {
+function isAtLeastSevenDays(value: string | undefined): boolean {
   if (value === undefined) return false;
   const age = parseUvAge(value);
   return age.kind === "duration" && age.milliseconds >= SEVEN_DAYS_MS;
 }
 
-function readUv(text: string, kind: UvFileKind): UvRead {
+function parseUv(text: string, kind: UvFileKind): UvRead {
   let section: UvSection = "root";
   let headerParts: readonly string[] = [];
   let braceDepth = 0;
-  let packageDepth = 0;
+  const frames: InlineFrame[] = [];
   let container = CLOSED;
   let multiline: '"' | "'" | null = null;
   let multilineTarget: AgeTarget | undefined;
@@ -73,32 +77,60 @@ function readUv(text: string, kind: UvFileKind): UvRead {
   let age: UvAge | undefined;
   const otherAges = new Map<string, UvAge>();
   const packageLines: number[] = [];
-  let openPackageLine: number | undefined;
+
+  function remember(target: AgeTarget, recorded: UvAge): void {
+    if (target.role === "global") age = recorded;
+    else otherAges.set(target.key, recorded);
+  }
+
+  function applyKey(prefix: readonly string[], key: string, value: string, lineNo: number): void {
+    const parts = [...prefix, ...key.split(".")];
+    if (section === "package" || packageShape(parts) === "entry") notePackage(packageLines, lineNo);
+    const entries = parseInlineEntries(value);
+    if (entries !== undefined) {
+      for (const entry of entries) applyKey(parts, entry.key, entry.value, lineNo);
+      const depth = braceDelta(value);
+      if (depth > 0) frames.push({ prefix: parts, depth });
+      return;
+    }
+    if (packageShape(parts) === "table") {
+      notePackage(packageLines, lineNo);
+      return;
+    }
+    const role = ageRole(kind, section, parts);
+    const identity = parts.join("\0");
+    const opened = openTomlMultiline(value);
+    if (opened) {
+      if (role !== undefined) {
+        multilineTarget = { role, line: lineNo, key: identity };
+        multilineText = multilineRest(value, opened);
+      }
+      multiline = opened;
+      return;
+    }
+    if (role === "global") age = { line: lineNo, value: tomlStringValue(value) };
+    else if (role === "other") {
+      otherAges.set(identity, { line: lineNo, value: tomlStringValue(value) });
+    }
+    const next = parseContainer(value, CLOSED);
+    if (next.depth > 0) container = next;
+    else if (braceDelta(value) > 0) braceDepth = braceDelta(value);
+  }
+
   for (const [index, line] of text.split(/\r?\n/).entries()) {
     const lineNo = index + 1;
     if (container.depth > 0 || container.multiline !== null) {
-      container = readContainer(line, container);
-      continue;
-    }
-    if (packageDepth > 0) {
-      if (tableHasEntry(line, packageDepth)) notePackage(packageLines, openPackageLine ?? lineNo);
-      packageDepth += braceDelta(line);
-      if (packageDepth < 0) packageDepth = 0;
-      if (packageDepth === 0) openPackageLine = undefined;
+      container = parseContainer(line, container);
       continue;
     }
     if (multiline) {
-      const closed = closeMultiline(line, multiline);
+      const closed = parseMultilineEnd(line, multiline);
       if (closed !== undefined) {
         if (multilineTarget !== undefined) {
-          recordAge(
-            multilineTarget,
-            { line: multilineTarget.line, value: `${multilineText}${closed}`.trim() },
-            (next) => {
-              age = next;
-            },
-            otherAges,
-          );
+          remember(multilineTarget, {
+            line: multilineTarget.line,
+            value: `${multilineText}${closed}`.trim(),
+          });
         }
         multiline = null;
         multilineTarget = undefined;
@@ -106,6 +138,18 @@ function readUv(text: string, kind: UvFileKind): UvRead {
         continue;
       }
       if (multilineTarget !== undefined) multilineText += `${line}\n`;
+      continue;
+    }
+    const frame = frames.at(-1);
+    if (frame !== undefined) {
+      const before = frames.length;
+      const assignment = tomlAssignment(line);
+      if (assignment !== undefined)
+        applyKey(frame.prefix, assignment.key, assignment.value, lineNo);
+      if (frames.length === before) {
+        frame.depth += braceDelta(line);
+        if (frame.depth <= 0) frames.pop();
+      }
       continue;
     }
     if (braceDepth > 0) {
@@ -122,45 +166,10 @@ function readUv(text: string, kind: UvFileKind): UvRead {
     }
     const assignment = tomlAssignment(line);
     if (assignment === undefined) continue;
-    const parts = [...headerParts, ...assignment.key.split(".")];
-    if (section === "package" || packageShape(parts) === "entry") notePackage(packageLines, lineNo);
-    if (packageShape(parts) === "table") {
-      const opened = readPackageAssignment(assignment.value, lineNo);
-      if (opened.line !== undefined) notePackage(packageLines, opened.line);
-      packageDepth = opened.depth;
-      openPackageLine = opened.depth > 0 ? lineNo : undefined;
-    } else {
-      const role = ageRole(kind, section, parts);
-      const identity = parts.join("\0");
-      const opened = openTomlMultiline(assignment.value);
-      if (opened) {
-        if (role !== undefined) {
-          multilineTarget = { role, line: lineNo, key: identity };
-          multilineText = multilineRest(assignment.value, opened);
-        }
-        multiline = opened;
-        continue;
-      } else if (role === "global") {
-        age = { line: lineNo, value: tomlStringValue(assignment.value) };
-      } else if (role === "other") {
-        otherAges.set(identity, { line: lineNo, value: tomlStringValue(assignment.value) });
-      }
-    }
-    const next = readContainer(assignment.value, CLOSED);
-    if (next.depth > 0) container = next;
-    if (container.depth > 0 || packageDepth > 0) continue;
-    const depth = braceDelta(assignment.value);
-    if (depth > 0) braceDepth = depth;
+    applyKey(headerParts, assignment.key, assignment.value, lineNo);
   }
   if (multilineTarget !== undefined) {
-    recordAge(
-      multilineTarget,
-      { line: multilineTarget.line, value: undefined },
-      (next) => {
-        age = next;
-      },
-      otherAges,
-    );
+    remember(multilineTarget, { line: multilineTarget.line, value: undefined });
   }
   return {
     age,
@@ -169,17 +178,7 @@ function readUv(text: string, kind: UvFileKind): UvRead {
   };
 }
 
-function recordAge(
-  target: AgeTarget,
-  recorded: UvAge,
-  setGlobal: (age: UvAge) => void,
-  otherAges: Map<string, UvAge>,
-): void {
-  if (target.role === "global") setGlobal(recorded);
-  else otherAges.set(target.key, recorded);
-}
-
-function readContainer(text: string, start: Container): Container {
+function parseContainer(text: string, start: Container): Container {
   let depth = start.depth;
   let multiline = start.multiline;
   let index = 0;
@@ -212,7 +211,7 @@ function readContainer(text: string, start: Container): Container {
   return { depth, multiline };
 }
 
-function closeMultiline(line: string, quote: '"' | "'"): string | undefined {
+function parseMultilineEnd(line: string, quote: '"' | "'"): string | undefined {
   const end = multilineDelimiterEnd(line, 0, quote);
   if (end === undefined) return undefined;
   return line.slice(0, end);
@@ -224,17 +223,119 @@ function multilineRest(value: string, quote: '"' | "'"): string {
   return at === -1 ? "" : value.slice(at + token.length);
 }
 
-function readPackageAssignment(
-  value: string,
-  lineNo: number,
-): { readonly line: number | undefined; readonly depth: number } {
-  const opens = value.trimStart().startsWith("{");
-  const depth = braceDelta(value);
-  if (opens && depth > 0) {
-    return { line: tableHasEntry(value, 0) ? lineNo : undefined, depth };
+function parseInlineEntries(value: string): readonly InlineEntry[] | undefined {
+  let index = getPastSpace(value, 0);
+  if (value[index] !== "{") return undefined;
+  index += 1;
+  const entries: InlineEntry[] = [];
+  while (index < value.length) {
+    index = getPastSpace(value, index);
+    const ch = value[index];
+    if (ch === undefined || ch === "}" || ch === "#") break;
+    if (ch === ",") {
+      index += 1;
+      continue;
+    }
+    const key = parseInlineKey(value, index);
+    if (key === undefined) break;
+    index = getPastSpace(value, key.end);
+    if (value[index] !== "=") break;
+    index = getPastSpace(value, index + 1);
+    const entryValue = parseInlineValue(value, index);
+    if (entryValue === undefined) break;
+    entries.push({ key: key.text, value: entryValue.text });
+    index = entryValue.end;
   }
-  if (opens && !tableHasEntry(value, 0)) return { line: undefined, depth: 0 };
-  return { line: lineNo, depth: 0 };
+  return entries;
+}
+
+function parseInlineKey(
+  value: string,
+  start: number,
+): { readonly text: string; readonly end: number } | undefined {
+  const ch = value[start];
+  if (ch === '"' || ch === "'") {
+    const span = quotedSpan(value, start);
+    if (span === undefined) return undefined;
+    return { text: span.text, end: span.end };
+  }
+  const match = /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/.exec(value.slice(start));
+  const text = match?.[0];
+  if (text === undefined) return undefined;
+  return { text, end: start + text.length };
+}
+
+function parseInlineValue(
+  value: string,
+  start: number,
+): { readonly text: string; readonly end: number } | undefined {
+  const ch = value[start] ?? "";
+  if ((ch === '"' || ch === "'") && value.startsWith(ch + ch + ch, start)) {
+    const end = multilineDelimiterEnd(value, start + 3, ch);
+    if (end === undefined) return { text: value.slice(start), end: value.length };
+    return { text: value.slice(start, end + 3), end: end + 3 };
+  }
+  if (ch === '"' || ch === "'") {
+    const span = quotedSpan(value, start);
+    if (span === undefined) return { text: value.slice(start), end: value.length };
+    return { text: value.slice(start, span.end), end: span.end };
+  }
+  if (ch === "{" || ch === "[") {
+    const end = getNestEnd(value, start);
+    return { text: value.slice(start, end), end };
+  }
+  let index = start;
+  while (index < value.length) {
+    const current = value[index] ?? "";
+    if (current === "," || current === "}" || current === "#" || current === "\n") break;
+    index += 1;
+  }
+  return { text: value.slice(start, index).trim(), end: index };
+}
+
+function getNestEnd(value: string, start: number): number {
+  const stack: string[] = [];
+  let quote: '"' | "'" | null = null;
+  for (let index = start; index < value.length; index += 1) {
+    const ch = value[index] ?? "";
+    if (quote) {
+      if (quote === '"' && ch === "\\") {
+        index += 1;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if ((ch === '"' || ch === "'") && value.startsWith(ch + ch + ch, index)) {
+      const end = multilineDelimiterEnd(value, index + 3, ch);
+      if (end === undefined) return value.length;
+      index = end + 2;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "#") {
+      while (index + 1 < value.length && value[index + 1] !== "\n") index += 1;
+      continue;
+    }
+    if (ch === "{" || ch === "[") {
+      stack.push(ch === "{" ? "}" : "]");
+      continue;
+    }
+    if ((ch === "}" || ch === "]") && stack.at(-1) === ch) {
+      stack.pop();
+      if (stack.length === 0) return index + 1;
+    }
+  }
+  return value.length;
+}
+
+function getPastSpace(value: string, start: number): number {
+  let index = start;
+  while (value[index] === " " || value[index] === "\t") index += 1;
+  return index;
 }
 
 function sectionOf(kind: UvFileKind, parts: readonly string[], array: boolean): UvSection {
@@ -269,41 +370,6 @@ function packageShape(parts: readonly string[]): "table" | "entry" | undefined {
 
 function notePackage(lines: number[], line: number): void {
   if (!lines.includes(line)) lines.push(line);
-}
-
-function tableHasEntry(value: string, startDepth: number): boolean {
-  let quote: '"' | "'" | null = null;
-  let depth = startDepth;
-  for (let index = 0; index < value.length; index += 1) {
-    const ch = value[index] ?? "";
-    if (quote) {
-      if (quote === '"' && ch === "\\") {
-        index += 1;
-        continue;
-      }
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === "#") {
-      while (index + 1 < value.length && value[index + 1] !== "\n") index += 1;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      if (depth > 0) return true;
-      quote = ch;
-      continue;
-    }
-    if (ch === "{") {
-      depth += 1;
-      continue;
-    }
-    if (ch === "}") {
-      depth -= 1;
-      continue;
-    }
-    if (depth > 0 && !/\s/.test(ch)) return true;
-  }
-  return false;
 }
 
 function finding(path: string, line: number, message: string): Finding {

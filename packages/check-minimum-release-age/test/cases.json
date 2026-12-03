@@ -753,6 +753,60 @@
     "stderr": ""
   },
   {
+    "name": "fail: an inline pip exclude-newer of 1 day fails",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\npip = { exclude-newer = \"1 day\" }\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:3: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an inline exclude-newer-package is a finding",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\npip = { exclude-newer-package = { tqdm = \"1 day\" } }\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:3: exclude-newer-package is set\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an inline table continued on the next line is judged",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\npip = {\nexclude-newer = \"1 day\"\n}\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:4: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a root inline exclude-newer is judged",
+    "files": {
+      "pyproject.toml": "tool.uv.exclude-newer = \"7 days\"\ntool.docs = { exclude-newer = \"1 day\" }\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: uv.exclude-newer under tool is the required key",
+    "files": {
+      "pyproject.toml": "[tool]\nuv.exclude-newer = \"7 days\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: .mise/uv.toml judges exclude-newer and minimum_release_age",
+    "files": {
+      ".mise/uv.toml": "exclude-newer = \"1 day\"\n"
+    },
+    "status": 1,
+    "stdout": ".mise/uv.toml:1: exclude-newer must be at least 7 days\n.mise/uv.toml:1: minimum_release_age is not set\n",
+    "stderr": ""
+  },
+  {
     "name": "fail: an escaped quote does not end a multiline basic string",
     "files": {
       "pyproject.toml": "[tool.uv]\nexclude-newer = \"1 day\"\n\n[tool.docs]\nexample = \"\"\"Text \\\"\"\"\n[tool.uv]\nexclude-newer = \"7 days\"\n\"\"\"\n"

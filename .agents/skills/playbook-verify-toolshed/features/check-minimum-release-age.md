@@ -94,6 +94,6 @@ EOF
 ## Gotchas
 
 - The command reads configuration only. It does not call a registry.
-- A directory with neither `pnpm-workspace.yaml`, nor a mise config, nor `pyproject.toml`, nor `uv.toml` exits 0.
+- A directory with no `pnpm-workspace.yaml`, mise config, `pyproject.toml`, or `uv.toml` exits 0.
 - `10080` is the passing minute count. A smaller number is a finding.
 - The drive writes only `pnpm-workspace.yaml`. A mise config in that directory is judged too, and a missing `minimum_release_age` is another finding. A `pyproject.toml` or `uv.toml` in that directory is judged too. A missing `exclude-newer`, a duration below 7 days, an absolute timestamp, and an `exclude-newer-package` entry are findings. `uv.lock` is not judged.
