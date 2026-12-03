@@ -1,10 +1,12 @@
 import {
   braceDelta,
+  multilineDelimiterEnd,
   openTomlMultiline,
+  quotedSpan,
   tomlAssignment,
   tomlHeader,
+  tomlHeaderComponents,
   tomlStringValue,
-  unquoteTomlKey,
 } from "../../shared/src/toml-scan.js";
 import type { Finding } from "../../shared/src/types.js";
 import { parseUvAge, SEVEN_DAYS_MS } from "./duration.js";
@@ -24,6 +26,16 @@ type UvRead = {
   readonly otherAges: readonly UvAge[];
   readonly packageLines: readonly number[];
 };
+
+type AgeTarget = {
+  readonly role: "global" | "other";
+  readonly line: number;
+  readonly key: string;
+};
+
+type Container = { readonly depth: number; readonly multiline: '"' | "'" | null };
+
+const CLOSED: Container = { depth: 0, multiline: null };
 
 export function judgeUvFile(
   relativePath: string,
@@ -51,19 +63,23 @@ function ageCoversSevenDays(value: string | undefined): boolean {
 
 function readUv(text: string, kind: UvFileKind): UvRead {
   let section: UvSection = "root";
+  let headerParts: readonly string[] = [];
   let braceDepth = 0;
   let packageDepth = 0;
+  let container = CLOSED;
   let multiline: '"' | "'" | null = null;
   let multilineTarget: AgeTarget | undefined;
   let multilineText = "";
   let age: UvAge | undefined;
-  let pendingOther: UvAge | undefined;
-  const otherAges: UvAge[] = [];
+  const otherAges = new Map<string, UvAge>();
   const packageLines: number[] = [];
   let openPackageLine: number | undefined;
-  const lines = text.split(/\r?\n/);
-  for (const [index, line] of lines.entries()) {
+  for (const [index, line] of text.split(/\r?\n/).entries()) {
     const lineNo = index + 1;
+    if (container.depth > 0 || container.multiline !== null) {
+      container = readContainer(line, container);
+      continue;
+    }
     if (packageDepth > 0) {
       if (tableHasEntry(line, packageDepth)) notePackage(packageLines, openPackageLine ?? lineNo);
       packageDepth += braceDelta(line);
@@ -75,10 +91,14 @@ function readUv(text: string, kind: UvFileKind): UvRead {
       const closed = closeMultiline(line, multiline);
       if (closed !== undefined) {
         if (multilineTarget !== undefined) {
-          const value = `${multilineText}${closed}`.trim();
-          const recorded = { line: multilineTarget.line, value };
-          if (multilineTarget.role === "global") age = recorded;
-          else pendingOther = recorded;
+          recordAge(
+            multilineTarget,
+            { line: multilineTarget.line, value: `${multilineText}${closed}`.trim() },
+            (next) => {
+              age = next;
+            },
+            otherAges,
+          );
         }
         multiline = null;
         multilineTarget = undefined;
@@ -95,59 +115,106 @@ function readUv(text: string, kind: UvFileKind): UvRead {
     }
     const header = tomlHeader(line);
     if (header !== undefined) {
-      takeOther(otherAges, pendingOther);
-      pendingOther = undefined;
-      section = sectionOf(kind, header.name, header.array);
+      const parsed = tomlHeaderComponents(header.name);
+      headerParts = parsed ?? [header.name];
+      section = parsed === undefined ? "other" : sectionOf(kind, parsed, header.array);
       continue;
     }
     const assignment = tomlAssignment(line);
     if (assignment === undefined) continue;
-    if (section === "package") notePackage(packageLines, lineNo);
-    if (isPackageKey(assignment.key)) {
+    const parts = [...headerParts, ...assignment.key.split(".")];
+    if (section === "package" || packageShape(parts) === "entry") notePackage(packageLines, lineNo);
+    if (packageShape(parts) === "table") {
       const opened = readPackageAssignment(assignment.value, lineNo);
       if (opened.line !== undefined) notePackage(packageLines, opened.line);
       packageDepth = opened.depth;
       openPackageLine = opened.depth > 0 ? lineNo : undefined;
-      continue;
-    }
-    const role = ageRole(kind, section, assignment.key);
-    const opened = openTomlMultiline(assignment.value);
-    if (opened) {
-      if (role !== undefined) {
-        multilineTarget = { role, line: lineNo };
-        multilineText = multilineRest(assignment.value, opened);
+    } else {
+      const role = ageRole(kind, section, parts);
+      const identity = parts.join("\0");
+      const opened = openTomlMultiline(assignment.value);
+      if (opened) {
+        if (role !== undefined) {
+          multilineTarget = { role, line: lineNo, key: identity };
+          multilineText = multilineRest(assignment.value, opened);
+        }
+        multiline = opened;
+        continue;
+      } else if (role === "global") {
+        age = { line: lineNo, value: tomlStringValue(assignment.value) };
+      } else if (role === "other") {
+        otherAges.set(identity, { line: lineNo, value: tomlStringValue(assignment.value) });
       }
-      multiline = opened;
-      continue;
     }
-    if (role === "global") age = { line: lineNo, value: tomlStringValue(assignment.value) };
-    if (role === "other") pendingOther = { line: lineNo, value: tomlStringValue(assignment.value) };
+    const next = readContainer(assignment.value, CLOSED);
+    if (next.depth > 0) container = next;
+    if (container.depth > 0 || packageDepth > 0) continue;
     const depth = braceDelta(assignment.value);
     if (depth > 0) braceDepth = depth;
   }
   if (multilineTarget !== undefined) {
-    const recorded = { line: multilineTarget.line, value: undefined };
-    if (multilineTarget.role === "global") age = recorded;
-    else pendingOther = recorded;
+    recordAge(
+      multilineTarget,
+      { line: multilineTarget.line, value: undefined },
+      (next) => {
+        age = next;
+      },
+      otherAges,
+    );
   }
-  takeOther(otherAges, pendingOther);
-  return { age, otherAges, packageLines };
+  return {
+    age,
+    otherAges: [...otherAges.values()].sort((left, right) => left.line - right.line),
+    packageLines,
+  };
 }
 
-type AgeTarget = { readonly role: "global" | "other"; readonly line: number };
-
-function takeOther(otherAges: UvAge[], pending: UvAge | undefined): void {
-  if (pending !== undefined) otherAges.push(pending);
+function recordAge(
+  target: AgeTarget,
+  recorded: UvAge,
+  setGlobal: (age: UvAge) => void,
+  otherAges: Map<string, UvAge>,
+): void {
+  if (target.role === "global") setGlobal(recorded);
+  else otherAges.set(target.key, recorded);
 }
 
-function notePackage(lines: number[], line: number): void {
-  if (!lines.includes(line)) lines.push(line);
+function readContainer(text: string, start: Container): Container {
+  let depth = start.depth;
+  let multiline = start.multiline;
+  let index = 0;
+  while (index < text.length) {
+    if (multiline) {
+      const end = multilineDelimiterEnd(text, index, multiline);
+      if (end === undefined) return { depth, multiline };
+      index = end + 3;
+      multiline = null;
+      continue;
+    }
+    const ch = text[index] ?? "";
+    if ((ch === '"' || ch === "'") && text.startsWith(ch + ch + ch, index)) {
+      const end = multilineDelimiterEnd(text, index + 3, ch);
+      if (end === undefined) return { depth, multiline: ch };
+      index = end + 3;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const span = quotedSpan(text, index);
+      if (span === undefined) return { depth, multiline };
+      index = span.end;
+      continue;
+    }
+    if (ch === "#") break;
+    if (ch === "[") depth += 1;
+    else if (ch === "]") depth = Math.max(0, depth - 1);
+    index += 1;
+  }
+  return { depth, multiline };
 }
 
 function closeMultiline(line: string, quote: '"' | "'"): string | undefined {
-  const token = quote === '"' ? '"""' : "'''";
-  const end = line.indexOf(token);
-  if (end === -1) return undefined;
+  const end = multilineDelimiterEnd(line, 0, quote);
+  if (end === undefined) return undefined;
   return line.slice(0, end);
 }
 
@@ -170,13 +237,13 @@ function readPackageAssignment(
   return { line: lineNo, depth: 0 };
 }
 
-function sectionOf(kind: UvFileKind, headerName: string, array: boolean): UvSection {
-  const name = unquoteTomlKey(headerName);
-  if (name === "exclude-newer-package" || name.endsWith(".exclude-newer-package")) return "package";
+function sectionOf(kind: UvFileKind, parts: readonly string[], array: boolean): UvSection {
+  const last = parts[parts.length - 1];
+  if (last === "exclude-newer-package") return "package";
   if (kind === "pyproject") {
     if (array) return "other";
-    if (name === "tool.uv") return "toolUv";
-    if (name === "tool") return "tool";
+    if (parts.length === 2 && parts[0] === "tool" && parts[1] === "uv") return "toolUv";
+    if (parts.length === 1 && parts[0] === "tool") return "tool";
     return "other";
   }
   return "other";
@@ -185,22 +252,23 @@ function sectionOf(kind: UvFileKind, headerName: string, array: boolean): UvSect
 function ageRole(
   kind: UvFileKind,
   section: UvSection,
-  key: string,
+  parts: readonly string[],
 ): "global" | "other" | undefined {
-  if (scopedKey(kind, section, key, "exclude-newer")) return "global";
-  if (key === "exclude-newer" || key.endsWith(".exclude-newer")) return "other";
-  return undefined;
+  if (parts[parts.length - 1] !== "exclude-newer") return undefined;
+  if (kind === "uv") return section === "root" && parts.length === 1 ? "global" : "other";
+  const toolUv = parts.length === 3 && parts[0] === "tool" && parts[1] === "uv";
+  if (toolUv && (section === "root" || section === "tool" || section === "toolUv")) return "global";
+  return "other";
 }
 
-function isPackageKey(key: string): boolean {
-  return key === "exclude-newer-package" || key.endsWith(".exclude-newer-package");
+function packageShape(parts: readonly string[]): "table" | "entry" | undefined {
+  const at = parts.lastIndexOf("exclude-newer-package");
+  if (at === -1) return undefined;
+  return at === parts.length - 1 ? "table" : "entry";
 }
 
-function scopedKey(kind: UvFileKind, section: UvSection, key: string, name: string): boolean {
-  if (kind === "uv") return section === "root" && key === name;
-  if (section === "root" && key === `tool.uv.${name}`) return true;
-  if (section === "tool" && key === `uv.${name}`) return true;
-  return section === "toolUv" && key === name;
+function notePackage(lines: number[], line: number): void {
+  if (!lines.includes(line)) lines.push(line);
 }
 
 function tableHasEntry(value: string, startDepth: number): boolean {

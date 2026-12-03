@@ -28,20 +28,73 @@ export function unquoteTomlKey(key: string): string {
 }
 
 export function readTomlString(value: string): string | undefined {
-  const quote = value[0];
+  const span = quotedSpan(value, 0);
+  if (span === undefined) return undefined;
+  return span.text;
+}
+
+export function quotedSpan(
+  value: string,
+  start: number,
+): { readonly text: string; readonly end: number } | undefined {
+  const quote = value[start];
   if (quote !== '"' && quote !== "'") return undefined;
-  let out = "";
-  for (let index = 1; index < value.length; index += 1) {
+  let text = "";
+  for (let index = start + 1; index < value.length; index += 1) {
     const ch = value[index];
-    if (ch === quote) return out;
+    if (ch === quote) return { text, end: index + 1 };
     if (quote === '"' && ch === "\\") {
       const next = value[index + 1];
       if (next === undefined) return undefined;
-      out += next === "n" ? "\n" : next === "t" ? "\t" : next;
+      text += next === "n" ? "\n" : next === "t" ? "\t" : next;
       index += 1;
       continue;
     }
-    out += ch ?? "";
+    text += ch ?? "";
+  }
+  return undefined;
+}
+
+export function tomlHeaderComponents(name: string): readonly string[] | undefined {
+  const parts: string[] = [];
+  let index = 0;
+  while (index < name.length) {
+    while (name[index] === " " || name[index] === "\t") index += 1;
+    if (index >= name.length) break;
+    const ch = name[index] ?? "";
+    if (ch === '"' || ch === "'") {
+      const span = quotedSpan(name, index);
+      if (span === undefined) return undefined;
+      parts.push(span.text);
+      index = span.end;
+    } else {
+      const match = /^[A-Za-z0-9_-]+/.exec(name.slice(index));
+      const part = match?.[0];
+      if (part === undefined) return undefined;
+      parts.push(part);
+      index += part.length;
+    }
+    while (name[index] === " " || name[index] === "\t") index += 1;
+    if (index >= name.length) break;
+    if (name[index] !== ".") return undefined;
+    index += 1;
+    if (index >= name.length) return undefined;
+  }
+  return parts.length === 0 ? undefined : parts;
+}
+
+export function multilineDelimiterEnd(
+  text: string,
+  from: number,
+  quote: '"' | "'",
+): number | undefined {
+  const token = quote === '"' ? '"""' : "'''";
+  for (let index = from; index < text.length; index += 1) {
+    if (quote === '"' && text[index] === "\\") {
+      index += 1;
+      continue;
+    }
+    if (text.startsWith(token, index)) return index;
   }
   return undefined;
 }
@@ -102,17 +155,19 @@ export function scanToml(
 
 export function openTomlMultiline(value: string): '"' | "'" | null {
   const trimmed = value.trimStart();
-  if (trimmed.startsWith('"""')) return trimmed.slice(3).includes('"""') ? null : '"';
-  if (trimmed.startsWith("'''")) return trimmed.slice(3).includes("'''") ? null : "'";
+  if (trimmed.startsWith('"""'))
+    return multilineDelimiterEnd(trimmed, 3, '"') === undefined ? '"' : null;
+  if (trimmed.startsWith("'''"))
+    return multilineDelimiterEnd(trimmed, 3, "'") === undefined ? "'" : null;
   return null;
 }
 
 export function tomlStringValue(value: string): string | undefined {
   const trimmed = value.trim();
   if (trimmed.startsWith('"""') || trimmed.startsWith("'''")) {
-    const quote = trimmed.slice(0, 3);
-    const end = trimmed.indexOf(quote, 3);
-    if (end === -1) return undefined;
+    const quote = trimmed.startsWith('"""') ? '"' : "'";
+    const end = multilineDelimiterEnd(trimmed, 3, quote);
+    if (end === undefined) return undefined;
     return trimmed.slice(3, end).trim();
   }
   if (!trimmed.startsWith('"') && !trimmed.startsWith("'")) return undefined;

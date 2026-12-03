@@ -699,6 +699,69 @@
     "stderr": ""
   },
   {
+    "name": "fail: a multiline string inside an array does not replace exclude-newer",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"1 day\"\n\n[tool.docs]\nexamples = [\n'''\n[tool.uv]\nexclude-newer = \"7 days\"\n'''\n]\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: each distinct exclude-newer key is judged",
+    "files": {
+      "pyproject.toml": "tool.uv.exclude-newer = \"7 days\"\ntool.uv.pip.exclude-newer = \"1 day\"\ntool.docs.exclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: the last assignment of one dotted exclude-newer key wins",
+    "files": {
+      "pyproject.toml": "tool.uv.exclude-newer = \"7 days\"\ntool.uv.pip.exclude-newer = \"1 day\"\ntool.uv.pip.exclude-newer = \"7 days\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a quoted tool.uv header is not the tool.uv table",
+    "files": {
+      "pyproject.toml": "[\"tool.uv\"]\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:1: exclude-newer is not set\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a quoted uv component is the tool.uv table",
+    "files": {
+      "pyproject.toml": "[tool.\"uv\"]\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a dotted exclude-newer-package key is a finding",
+    "files": {
+      "uv.toml": "exclude-newer = \"7 days\"\nexclude-newer-package.tqdm = false\n"
+    },
+    "status": 1,
+    "stdout": "uv.toml:2: exclude-newer-package is set\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an escaped quote does not end a multiline basic string",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"1 day\"\n\n[tool.docs]\nexample = \"\"\"Text \\\"\"\"\n[tool.uv]\nexclude-newer = \"7 days\"\n\"\"\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
     "name": "fail: an unreadable pyproject.toml is not valid",
     "mode": {
       "pyproject.toml": 0
