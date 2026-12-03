@@ -53,13 +53,13 @@ Any file named `pyproject.toml` or `uv.toml`, at any depth. Each file is judged 
 
 `uv.toml` whose parent directory is `.mise` is also a mise config. It keeps the mise rule above and this uv rule. `pyproject.toml` is not a mise config.
 
-In `pyproject.toml`, `exclude-newer` is a TOML string under `[tool.uv]`, or `tool.uv.exclude-newer` before the first table, or `uv.exclude-newer` under `[tool]`. `[tool.uv.pip]` is not that table. In `uv.toml`, `exclude-newer` is a TOML string before the first table. A missing key is `exclude-newer is not set` on line 1. The last assignment of the key wins.
+In `pyproject.toml`, the required `exclude-newer` is a TOML string under `[tool.uv]`, or `tool.uv.exclude-newer` before the first table, or `uv.exclude-newer` under `[tool]`. In `uv.toml`, the required `exclude-newer` is a TOML string before the first table. A missing key is `exclude-newer is not set` on line 1. The last assignment of that key wins. An `exclude-newer` in another table, including `[tool.uv.pip]`, `[pip]`, and an index table, does not satisfy the required key. That assignment is still judged on its own line.
 
-The string must be a duration of at least 7 days. uv accepts a friendly duration and an ISO 8601 duration. A day is 24 hours. `7 days`, `1 week`, `168 hours`, `7d`, `P7D`, and `PT168H` pass. `6 days`, `1 day`, and `P6D` do not. A year or a month is not a duration, including `1 year`, `1 month`, `P1Y`, and `P1M`. `false` disables the setting.
+The string must be a duration of at least 7 days. uv accepts a friendly duration and an ISO 8601 duration. A day is 24 hours. A multiline string is the text inside the quotes. A leading `-` uses the magnitude, so `-7 days` passes and `-6 days` does not. `7 days`, `1 week`, `168 hours`, `7d`, `P7D`, and `PT168H` pass. `6 days`, `1 day`, and `P6D` do not. A year or a month is not a duration, including `1 year`, `1 month`, `P1Y`, and `P1M`. `false` disables the setting.
 
 An absolute date or timestamp is a finding, including `2026-01-01` and `2024-06-01T12:00:00Z`. A non-string, a shorter duration, a date, a timestamp, and any other text are `exclude-newer must be at least 7 days` on the assignment line.
 
-`exclude-newer-package` is a finding when it assigns at least one package, or when `[tool.uv.exclude-newer-package]` in `pyproject.toml` or `[exclude-newer-package]` in `uv.toml` contains a key. The finding is `exclude-newer-package is set` on the assignment line, or on the first package line of that table. An empty inline table, such as `exclude-newer-package = {}`, is not a finding. The check does not read the package duration. `false` for one package is still a finding.
+`exclude-newer-package` is a finding in any table when it assigns at least one package, or when a table named `exclude-newer-package` contains a key. In `pyproject.toml` that table is `[tool.uv.exclude-newer-package]`. In `uv.toml` it is `[exclude-newer-package]`. `[tool.uv.pip]` and `[pip]` count too. The finding is `exclude-newer-package is set` on the assignment line, or on the first package line of that table. An empty inline table, such as `exclude-newer-package = {}`, is not a finding. The check does not read the package duration. `false` for one package is still a finding.
 
 ## Standards
 

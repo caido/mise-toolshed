@@ -15,13 +15,14 @@ const PACKAGE_SET = "exclude-newer-package is set";
 
 export type UvFileKind = "pyproject" | "uv";
 
-type UvSection = "root" | "tool" | "uv" | "package" | "other";
+type UvSection = "root" | "tool" | "toolUv" | "package" | "other";
 
 type UvAge = { readonly line: number; readonly value: string | undefined };
 
 type UvRead = {
   readonly age: UvAge | undefined;
-  readonly packageLine: number | undefined;
+  readonly otherAges: readonly UvAge[];
+  readonly packageLines: readonly number[];
 };
 
 export function judgeUvFile(
@@ -35,8 +36,10 @@ export function judgeUvFile(
   else if (!ageCoversSevenDays(read.age.value)) {
     findings.push(finding(relativePath, read.age.line, TOO_LOW));
   }
-  if (read.packageLine !== undefined)
-    findings.push(finding(relativePath, read.packageLine, PACKAGE_SET));
+  for (const age of read.otherAges) {
+    if (!ageCoversSevenDays(age.value)) findings.push(finding(relativePath, age.line, TOO_LOW));
+  }
+  for (const line of read.packageLines) findings.push(finding(relativePath, line, PACKAGE_SET));
   return findings;
 }
 
@@ -51,20 +54,38 @@ function readUv(text: string, kind: UvFileKind): UvRead {
   let braceDepth = 0;
   let packageDepth = 0;
   let multiline: '"' | "'" | null = null;
+  let multilineTarget: AgeTarget | undefined;
+  let multilineText = "";
   let age: UvAge | undefined;
-  let packageLine: number | undefined;
+  let pendingOther: UvAge | undefined;
+  const otherAges: UvAge[] = [];
+  const packageLines: number[] = [];
   let openPackageLine: number | undefined;
-  for (const [index, line] of text.split(/\r?\n/).entries()) {
+  const lines = text.split(/\r?\n/);
+  for (const [index, line] of lines.entries()) {
     const lineNo = index + 1;
     if (packageDepth > 0) {
-      if (tableHasEntry(line, packageDepth)) packageLine ??= openPackageLine ?? lineNo;
+      if (tableHasEntry(line, packageDepth)) notePackage(packageLines, openPackageLine ?? lineNo);
       packageDepth += braceDelta(line);
       if (packageDepth < 0) packageDepth = 0;
       if (packageDepth === 0) openPackageLine = undefined;
       continue;
     }
     if (multiline) {
-      if (line.includes(multiline === '"' ? '"""' : "'''")) multiline = null;
+      const closed = closeMultiline(line, multiline);
+      if (closed !== undefined) {
+        if (multilineTarget !== undefined) {
+          const value = `${multilineText}${closed}`.trim();
+          const recorded = { line: multilineTarget.line, value };
+          if (multilineTarget.role === "global") age = recorded;
+          else pendingOther = recorded;
+        }
+        multiline = null;
+        multilineTarget = undefined;
+        multilineText = "";
+        continue;
+      }
+      if (multilineTarget !== undefined) multilineText += `${line}\n`;
       continue;
     }
     if (braceDepth > 0) {
@@ -74,31 +95,66 @@ function readUv(text: string, kind: UvFileKind): UvRead {
     }
     const header = tomlHeader(line);
     if (header !== undefined) {
+      takeOther(otherAges, pendingOther);
+      pendingOther = undefined;
       section = sectionOf(kind, header.name, header.array);
       continue;
     }
     const assignment = tomlAssignment(line);
     if (assignment === undefined) continue;
-    if (section === "package") packageLine ??= lineNo;
-    if (isPackageKey(kind, section, assignment.key)) {
+    if (section === "package") notePackage(packageLines, lineNo);
+    if (isPackageKey(assignment.key)) {
       const opened = readPackageAssignment(assignment.value, lineNo);
-      if (opened.line !== undefined) packageLine ??= opened.line;
+      if (opened.line !== undefined) notePackage(packageLines, opened.line);
       packageDepth = opened.depth;
       openPackageLine = opened.depth > 0 ? lineNo : undefined;
       continue;
     }
-    const selected = isAgeKey(kind, section, assignment.key);
+    const role = ageRole(kind, section, assignment.key);
     const opened = openTomlMultiline(assignment.value);
     if (opened) {
-      if (selected) age = { line: lineNo, value: undefined };
+      if (role !== undefined) {
+        multilineTarget = { role, line: lineNo };
+        multilineText = multilineRest(assignment.value, opened);
+      }
       multiline = opened;
       continue;
     }
-    if (selected) age = { line: lineNo, value: tomlStringValue(assignment.value) };
+    if (role === "global") age = { line: lineNo, value: tomlStringValue(assignment.value) };
+    if (role === "other") pendingOther = { line: lineNo, value: tomlStringValue(assignment.value) };
     const depth = braceDelta(assignment.value);
     if (depth > 0) braceDepth = depth;
   }
-  return { age, packageLine };
+  if (multilineTarget !== undefined) {
+    const recorded = { line: multilineTarget.line, value: undefined };
+    if (multilineTarget.role === "global") age = recorded;
+    else pendingOther = recorded;
+  }
+  takeOther(otherAges, pendingOther);
+  return { age, otherAges, packageLines };
+}
+
+type AgeTarget = { readonly role: "global" | "other"; readonly line: number };
+
+function takeOther(otherAges: UvAge[], pending: UvAge | undefined): void {
+  if (pending !== undefined) otherAges.push(pending);
+}
+
+function notePackage(lines: number[], line: number): void {
+  if (!lines.includes(line)) lines.push(line);
+}
+
+function closeMultiline(line: string, quote: '"' | "'"): string | undefined {
+  const token = quote === '"' ? '"""' : "'''";
+  const end = line.indexOf(token);
+  if (end === -1) return undefined;
+  return line.slice(0, end);
+}
+
+function multilineRest(value: string, quote: '"' | "'"): string {
+  const token = quote === '"' ? '"""' : "'''";
+  const at = value.indexOf(token);
+  return at === -1 ? "" : value.slice(at + token.length);
 }
 
 function readPackageAssignment(
@@ -116,29 +172,35 @@ function readPackageAssignment(
 
 function sectionOf(kind: UvFileKind, headerName: string, array: boolean): UvSection {
   const name = unquoteTomlKey(headerName);
+  if (name === "exclude-newer-package" || name.endsWith(".exclude-newer-package")) return "package";
   if (kind === "pyproject") {
-    if (name === "tool.uv.exclude-newer-package") return "package";
     if (array) return "other";
-    if (name === "tool.uv") return "uv";
+    if (name === "tool.uv") return "toolUv";
     if (name === "tool") return "tool";
     return "other";
   }
-  if (name === "exclude-newer-package") return "package";
   return "other";
 }
 
-function isAgeKey(kind: UvFileKind, section: UvSection, key: string): boolean {
-  if (kind === "uv") return section === "root" && key === "exclude-newer";
-  if (section === "root" && key === "tool.uv.exclude-newer") return true;
-  if (section === "tool" && key === "uv.exclude-newer") return true;
-  return section === "uv" && key === "exclude-newer";
+function ageRole(
+  kind: UvFileKind,
+  section: UvSection,
+  key: string,
+): "global" | "other" | undefined {
+  if (scopedKey(kind, section, key, "exclude-newer")) return "global";
+  if (key === "exclude-newer" || key.endsWith(".exclude-newer")) return "other";
+  return undefined;
 }
 
-function isPackageKey(kind: UvFileKind, section: UvSection, key: string): boolean {
-  if (kind === "uv") return section === "root" && key === "exclude-newer-package";
-  if (section === "root" && key === "tool.uv.exclude-newer-package") return true;
-  if (section === "tool" && key === "uv.exclude-newer-package") return true;
-  return section === "uv" && key === "exclude-newer-package";
+function isPackageKey(key: string): boolean {
+  return key === "exclude-newer-package" || key.endsWith(".exclude-newer-package");
+}
+
+function scopedKey(kind: UvFileKind, section: UvSection, key: string, name: string): boolean {
+  if (kind === "uv") return section === "root" && key === name;
+  if (section === "root" && key === `tool.uv.${name}`) return true;
+  if (section === "tool" && key === `uv.${name}`) return true;
+  return section === "toolUv" && key === name;
 }
 
 function tableHasEntry(value: string, startDepth: number): boolean {

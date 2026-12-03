@@ -572,6 +572,51 @@
     "stderr": ""
   },
   {
+    "name": "fail: a pip exclude-newer of false fails beside a 7 day age",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\n\n[tool.uv.pip]\nexclude-newer = false\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:5: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an index exclude-newer of 1 day fails beside a 7 day age",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\n\n[[tool.uv.index]]\nname = \"pytorch\"\nexclude-newer = \"1 day\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:6: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an index exclude-newer does not satisfy the required key",
+    "files": {
+      "uv.toml": "[[index]]\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "uv.toml:1: exclude-newer is not set\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a pip exclude-newer-package is a finding",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\n\n[tool.uv.pip]\nexclude-newer-package = { markupsafe = false }\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:5: exclude-newer-package is set\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: exclude-newer of -6 days fails",
+    "files": {
+      "uv.toml": "exclude-newer = \"-6 days\"\n"
+    },
+    "status": 1,
+    "stdout": "uv.toml:1: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
     "name": "pass: exclude-newer of 7 days passes",
     "files": {
       "pyproject.toml": "[project]\nname = \"demo\"\n\n[tool.uv]\nexclude-newer = \"7 days\"\n"
@@ -593,6 +638,24 @@
     "name": "pass: a dotted tool.uv.exclude-newer of 7d passes",
     "files": {
       "pyproject.toml": "tool.uv.exclude-newer = \"7d\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a multiline exclude-newer of 7 days passes",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"\"\"\n7 days\n\"\"\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "pass: exclude-newer of -7 days passes",
+    "files": {
+      "uv.toml": "exclude-newer = \"-7 days\"\n"
     },
     "status": 0,
     "stdout": "",
