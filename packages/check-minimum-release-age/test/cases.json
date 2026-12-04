@@ -726,6 +726,15 @@
     "stderr": ""
   },
   {
+    "name": "fail: an array table is not the tool.uv table",
+    "files": {
+      "pyproject.toml": "[[tool.uv]]\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:1: exclude-newer is not set\n",
+    "stderr": ""
+  },
+  {
     "name": "fail: a quoted tool.uv header is not the tool.uv table",
     "files": {
       "pyproject.toml": "[\"tool.uv\"]\nexclude-newer = \"7 days\"\n"

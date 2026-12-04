@@ -69,7 +69,12 @@ function walkUv(
     if (spot.kind !== "array" || value.length !== spot.items.length) return false;
     for (let index = 0; index < value.length; index += 1) {
       const item = spot.items[index];
-      if (item === undefined || !walkUv(value[index], item, path, kind, collected)) return false;
+      if (
+        item === undefined ||
+        !walkUv(value[index], item, [...path, String(index)], kind, collected)
+      ) {
+        return false;
+      }
     }
     return true;
   }

@@ -100,7 +100,7 @@ function readMiseSetting(text: string): MiseSetting | undefined {
   }
   const keys = parseTomlKeys(text);
   if (!isTomlTable(document) || keys?.kind !== "table") return { line: 1, value: undefined };
-  const setting = lookupSetting(document, keys, ["settings", "minimum_release_age"]);
+  const setting = getSetting(document, keys, ["settings", "minimum_release_age"]);
   if (setting === undefined) return undefined;
   return {
     line: setting.line,
@@ -108,7 +108,7 @@ function readMiseSetting(text: string): MiseSetting | undefined {
   };
 }
 
-function lookupSetting(
+function getSetting(
   value: unknown,
   spot: TomlKeys,
   parts: readonly string[],
