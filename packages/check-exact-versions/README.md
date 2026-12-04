@@ -1,6 +1,6 @@
 # check-exact-versions
 
-`check-exact-versions` scans one directory tree and prints dependency, tool, plugin, and image pins that are not exact. It is the [STD-006](https://github.com/caido/engineering/blob/main/standards/STD-006-exact-versions.md) tool.
+`check-exact-versions` scans one directory tree and prints dependency, tool, plugin, and image pins that are not exact.
 
 GitHub Actions `uses:` SHAs are not checked. Install commands are not checked. Lockfiles are `check-lockfiles`. Release age is `check-minimum-release-age`.
 
@@ -65,7 +65,7 @@ The name is the package token at the start of the requirement, before `@`. Text 
 
 A requirement passes when the part before the marker is either:
 
-- An equality pin: it contains `==`, the version after `==` is non-empty and has no `*`, and the requirement has none of `!=`, `>=`, `<=`, `~=`, `>`, `<`.
+- An equality pin: it contains `==`, the version after `==` is non-empty and has no `*`, and the requirement has none of `!=`, `>=`, `<=`, `~=`, `>`, `<`. A Python `requests==2` pin passes.
 - A direct URL whose URL starts with `git+`, `git:`, `github:`, `gitlab:`, or `bitbucket:`, and the revision (the text after the last `@`, before `#`) is 40 hex.
 
 A direct URL that is not one of those git prefixes fails as `dependency <name> is not an exact version`, including when the URL contains `==`.
@@ -97,7 +97,7 @@ Any file whose name starts with `Dockerfile`, at any depth. `app.Dockerfile` doe
 
 - `image <reference> must contain @sha256:`
 
-`scratch` passes. A reference that equals an earlier stage name in the same file passes (`FROM base` after `FROM scratch AS base`). `base:latest` does not equal the stage name `base`. The digest check is a substring `@sha256:`. The text after it is not required to be 64 hex.
+`scratch` passes. A reference that equals an earlier stage name in the same file passes (`FROM base` after `FROM scratch AS base`). `base:latest` does not equal the stage name `base`. The digest check is a substring `@sha256:`. The text after it is not required to be 64 hex, so `@sha256:abc` passes.
 
 `RUN`, `CMD`, and `ENTRYPOINT` are not findings.
 
@@ -113,13 +113,7 @@ A `.yml` or `.yaml` file whose parent is `workflows` and whose grandparent is `.
 
 - `image <reference> must contain @sha256:`
 
-Workflow images do not accept `scratch` or a Dockerfile stage name. `uses: docker://…` keeps the `docker://` prefix in the reference. Other `uses:` values are not findings. `run:` steps are not findings. A missing `run` alias is `workflow is not valid` on that line.
-
-## Standards
-
-STD-006 is enforced for the dependency, `packageManager`, mise tool, mise plugin, and image rules above. A Python `requests==2` pin passes. `workspace:`, `file:`, `link:`, and `catalog:` pass and are not resolved. A pipeline step's `uses:` commit is not checked here. `@sha256:` is a substring, so `@sha256:abc` passes.
-
-STD-007 and STD-008 are not this tool.
+Workflow images do not accept `scratch` or a Dockerfile stage name. The digest check is a substring `@sha256:`, so `@sha256:abc` passes. `uses: docker://…` keeps the `docker://` prefix in the reference. Other `uses:` values are not findings. `run:` steps are not findings. A missing `run` alias is `workflow is not valid` on that line.
 
 ## Tests
 
