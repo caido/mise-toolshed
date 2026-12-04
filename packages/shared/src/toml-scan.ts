@@ -1,10 +1,34 @@
 export type TomlHeader = { readonly name: string; readonly array: boolean };
 
 export function tomlHeader(line: string): TomlHeader | undefined {
-  const array = /^\s*\[\[([^[\]]+)\]\]\s*(?:#.*)?$/.exec(line);
-  if (array) return { name: array[1]?.trim() ?? "", array: true };
-  const single = /^\s*\[([^[\]]+)\]\s*(?:#.*)?$/.exec(line);
-  if (single) return { name: single[1]?.trim() ?? "", array: false };
+  let index = 0;
+  while (line[index] === " " || line[index] === "\t") index += 1;
+  if (line[index] !== "[") return undefined;
+  const array = line[index + 1] === "[";
+  index += array ? 2 : 1;
+  const nameStart = index;
+  let quote: '"' | "'" | null = null;
+  for (; index < line.length; index += 1) {
+    const ch = line[index] ?? "";
+    if (quote) {
+      if (quote === '"' && ch === "\\") {
+        index += 1;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch !== "]") continue;
+    if (array && line[index + 1] !== "]") return undefined;
+    const name = line.slice(nameStart, index).trim();
+    const rest = line.slice(index + (array ? 2 : 1)).trim();
+    if (rest !== "" && !rest.startsWith("#")) return undefined;
+    return name === "" ? undefined : { name, array };
+  }
   return undefined;
 }
 
@@ -74,6 +98,21 @@ function parseBasicEscape(
   }
   const simple = marker === "n" ? "\n" : marker === "t" ? "\t" : marker;
   return { text: simple, last: slash + 1 };
+}
+
+export function parseBasicText(text: string): string | undefined {
+  let out = "";
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] !== "\\") {
+      out += text[index] ?? "";
+      continue;
+    }
+    const escaped = parseBasicEscape(text, index);
+    if (escaped === undefined) return undefined;
+    out += escaped.text;
+    index = escaped.last;
+  }
+  return out;
 }
 
 export function tomlHeaderComponents(name: string): readonly string[] | undefined {
@@ -203,7 +242,8 @@ export function tomlStringValue(value: string): string | undefined {
     const quote = trimmed.startsWith('"""') ? '"' : "'";
     const end = multilineDelimiterEnd(trimmed, 3, quote);
     if (end === undefined) return undefined;
-    return trimmed.slice(3, end).trim();
+    const text = trimmed.slice(3, end).trim();
+    return quote === '"' ? (parseBasicText(text) ?? text) : text;
   }
   if (!trimmed.startsWith('"') && !trimmed.startsWith("'")) return undefined;
   return readTomlString(trimmed)?.trim();

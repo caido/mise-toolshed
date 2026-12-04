@@ -2,6 +2,7 @@ import {
   braceDelta,
   multilineDelimiterEnd,
   openTomlMultiline,
+  parseBasicText,
   parseTomlKey,
   quotedSpan,
   tomlAssignment,
@@ -70,6 +71,7 @@ function parseUv(text: string, kind: UvFileKind): UvRead {
   let section: UvSection = "root";
   let headerParts: readonly string[] = [];
   let arrayElement: number | undefined;
+  let arrayHeader: readonly string[] = [];
   const arrayElements = new Map<string, number>();
   let pendingValue: { readonly parts: readonly string[]; readonly line: number } | undefined;
   let braceDepth = 0;
@@ -114,9 +116,10 @@ function parseUv(text: string, kind: UvFileKind): UvRead {
           { line: lineNo, value: undefined },
         );
       }
-      for (const entry of entries) applyKey(parts, entry.parts, entry.value, lineNo);
-      const depth = braceDelta(value);
+      const nested = entries.reduce((sum, entry) => sum + openInlineDepth(entry.value), 0);
+      const depth = braceDelta(value) - nested;
       if (depth > 0) frames.push({ prefix: parts, depth });
+      for (const entry of entries) applyKey(parts, entry.parts, entry.value, lineNo);
       return;
     }
     if (packageShape(parts) === "table") {
@@ -150,17 +153,22 @@ function parseUv(text: string, kind: UvFileKind): UvRead {
       continue;
     }
     if (multiline) {
-      const closed = parseMultilineEnd(line, multiline);
-      if (closed !== undefined) {
+      const end = multilineDelimiterEnd(line, 0, multiline);
+      if (end !== undefined) {
+        const closed = line.slice(0, end);
         if (multilineTarget !== undefined) {
+          const raw = `${multilineText}${closed}`.trim();
+          const decoded = multiline === '"' ? parseBasicText(raw) : raw;
           remember(multilineTarget, {
             line: multilineTarget.line,
-            value: `${multilineText}${closed}`.trim(),
+            value: decoded ?? raw,
           });
         }
+        const tail = line.slice(end + 3);
         multiline = null;
         multilineTarget = undefined;
         multilineText = "";
+        if (frames.length > 0) closeFrames(frames, braceDelta(tail));
         continue;
       }
       if (multilineTarget !== undefined) multilineText += `${line}\n`;
@@ -200,8 +208,10 @@ function parseUv(text: string, kind: UvFileKind): UvRead {
         const name = parsed.join("\0");
         const next = arrayElements.get(name) ?? 0;
         arrayElements.set(name, next + 1);
+        arrayHeader = parsed;
         arrayElement = next;
-      } else {
+      } else if (parsed === undefined || !isArraySubtable(parsed, arrayHeader)) {
+        arrayHeader = [];
         arrayElement = undefined;
       }
       continue;
@@ -254,10 +264,14 @@ function parseContainer(text: string, start: Container): Container {
   return { depth, multiline };
 }
 
-function parseMultilineEnd(line: string, quote: '"' | "'"): string | undefined {
-  const end = multilineDelimiterEnd(line, 0, quote);
-  if (end === undefined) return undefined;
-  return line.slice(0, end);
+function openInlineDepth(value: string): number {
+  if (!value.trimStart().startsWith("{")) return 0;
+  return Math.max(0, braceDelta(value));
+}
+
+function isArraySubtable(parts: readonly string[], header: readonly string[]): boolean {
+  if (header.length === 0 || parts.length <= header.length) return false;
+  return header.every((part, index) => parts[index] === part);
 }
 
 function multilineRest(value: string, quote: '"' | "'"): string {

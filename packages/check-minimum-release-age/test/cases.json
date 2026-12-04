@@ -933,6 +933,69 @@
     "stderr": ""
   },
   {
+    "name": "fail: a multiline string inside an inline table does not hide its closing brace",
+    "files": {
+      "pyproject.toml": "tool = { uv.exclude-newer = \"\"\"1 day\n\"\"\" }\n\n[docs]\nuv.exclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:1: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a nested inline table continued on the next line is tool.uv",
+    "files": {
+      "pyproject.toml": "tool = { uv = {\n  exclude-newer = \"7 days\"\n} }\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a subtable keeps the array element of its parent",
+    "files": {
+      "uv.toml": "exclude-newer = \"7 days\"\n\n[[index]]\n[index.options]\nexclude-newer = \"1 day\"\n\n[[index]]\n[index.options]\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "uv.toml:5: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: the last exclude-newer in one array subtable wins",
+    "files": {
+      "uv.toml": "exclude-newer = \"7 days\"\n\n[[index]]\n[index.options]\nexclude-newer = \"1 day\"\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a unicode escape in a multiline basic string is decoded",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"\"\"7\\u0020days\n\"\"\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a unicode escape in a multiline literal string stays text",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = '''7\\u0020days\n'''\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: brackets inside a quoted table name are not a new header end",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"1 day\"\n\n[\"docs[example]\"]\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
     "name": "fail: an unreadable pyproject.toml is not valid",
     "mode": {
       "pyproject.toml": 0
