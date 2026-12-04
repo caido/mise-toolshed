@@ -1,46 +1,88 @@
-import { scanToml, tomlAssignment, tomlHeader } from "./toml-scan.js";
+import { parse } from "smol-toml";
+import { isTomlTable, parseTomlKeys, type TomlKeys } from "./toml-keys.js";
 import type { DependencySite, ParsedFile, PinSite } from "./types.js";
 import { unreadable } from "./unreadable-file.js";
 
 export function parsePyproject(relativePath: string, text: string): ParsedFile {
-  const sites: PinSite[] = [];
-  let table = "";
-  let depth = 0;
-  let emitting = false;
-  const lines = text.split(/\r?\n/);
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index] ?? "";
-    const lineNo = index + 1;
-    if (depth > 0) {
-      const scanned = scanToml(line, depth);
-      if (emitting && (scanned.broken || scanned.sawTable))
-        return unreadable(relativePath, "pyproject");
-      if (emitting) {
-        for (const spec of scanned.strings) {
-          sites.push(pythonSite(relativePath, lineNo, spec));
-        }
-      }
-      depth = scanned.depth;
-      if (depth === 0) emitting = false;
-      continue;
-    }
-    const header = tomlHeader(line);
-    if (header !== undefined) {
-      table = header.name;
-      continue;
-    }
-    const assignment = tomlAssignment(line);
-    if (assignment === undefined || !pyprojectArray(table, assignment.key)) continue;
-    const scanned = scanToml(assignment.value, 0);
-    if (scanned.broken || scanned.sawTable) return unreadable(relativePath, "pyproject");
-    for (const spec of scanned.strings) {
-      sites.push(pythonSite(relativePath, lineNo, spec));
-    }
-    depth = scanned.depth;
-    emitting = depth > 0;
+  let document: unknown;
+  try {
+    document = parse(text);
+  } catch {
+    return unreadable(relativePath, "pyproject");
   }
-  if (depth > 0) return unreadable(relativePath, "pyproject");
+  const keys = parseTomlKeys(text);
+  if (!isTomlTable(document) || keys?.kind !== "table")
+    return unreadable(relativePath, "pyproject");
+  const sites: PinSite[] = [];
+  if (!pushProject(sites, document, keys, relativePath))
+    return unreadable(relativePath, "pyproject");
   return { sites, miseUvLocked: false, npmrcFrozen: false };
+}
+
+function pushProject(
+  sites: PinSite[],
+  document: Record<string, unknown>,
+  keys: Extract<TomlKeys, { kind: "table" }>,
+  relativePath: string,
+): boolean {
+  const project = document.project;
+  const projectKeys = keys.entries.get("project");
+  if (project !== undefined || projectKeys !== undefined) {
+    if (!isTomlTable(project) || projectKeys?.kind !== "table") return false;
+    if (
+      !pushGroup(sites, project.dependencies, projectKeys.entries.get("dependencies"), relativePath)
+    ) {
+      return false;
+    }
+    if (
+      !pushGroups(
+        sites,
+        project["optional-dependencies"],
+        projectKeys.entries.get("optional-dependencies"),
+        relativePath,
+      )
+    ) {
+      return false;
+    }
+  }
+  return pushGroups(
+    sites,
+    document["dependency-groups"],
+    keys.entries.get("dependency-groups"),
+    relativePath,
+  );
+}
+
+function pushGroups(
+  sites: PinSite[],
+  value: unknown,
+  spot: TomlKeys | undefined,
+  relativePath: string,
+): boolean {
+  if (value === undefined && spot === undefined) return true;
+  if (!isTomlTable(value) || spot?.kind !== "table") return false;
+  for (const name of Object.keys(value)) {
+    if (!pushGroup(sites, value[name], spot.entries.get(name), relativePath)) return false;
+  }
+  return true;
+}
+
+function pushGroup(
+  sites: PinSite[],
+  value: unknown,
+  spot: TomlKeys | undefined,
+  relativePath: string,
+): boolean {
+  if (value === undefined && spot === undefined) return true;
+  if (!Array.isArray(value) || spot?.kind !== "array" || value.length !== spot.items.length)
+    return false;
+  for (let index = 0; index < value.length; index += 1) {
+    const spec = value[index];
+    const item = spot.items[index];
+    if (typeof spec !== "string" || item?.kind !== "scalar") return false;
+    sites.push(pythonSite(relativePath, item.line, spec));
+  }
+  return true;
 }
 
 function pythonSite(relativePath: string, line: number, spec: string): DependencySite {
@@ -52,13 +94,6 @@ function pythonSite(relativePath: string, line: number, spec: string): Dependenc
     path: relativePath,
     line,
   };
-}
-
-function pyprojectArray(table: string, key: string): boolean {
-  if (table === "project" && key === "dependencies") return true;
-  if (table === "project.optional-dependencies") return true;
-  if (table === "dependency-groups") return true;
-  return false;
 }
 
 function pythonPackageName(spec: string): string {

@@ -1,12 +1,6 @@
+import { parse } from "smol-toml";
+import { isTomlTable, parseTomlKeys, type TomlKeys } from "../../shared/src/toml-keys.js";
 import { parseYamlKey, yamlScalar } from "../../shared/src/yaml-scan.js";
-import {
-  braceDelta,
-  openTomlMultiline,
-  tomlAssignment,
-  tomlHeader,
-  tomlStringValue,
-  unquoteTomlKey,
-} from "../../shared/src/toml-scan.js";
 import type { Finding } from "../../shared/src/types.js";
 import { parseMiseAge, SEVEN_DAYS_MS } from "./duration.js";
 
@@ -98,43 +92,38 @@ function plainMinutes(scalar: string): number | undefined {
 }
 
 function readMiseSetting(text: string): MiseSetting | undefined {
-  let section: "root" | "settings" | "other" = "root";
-  let braceDepth = 0;
-  let multiline: '"' | "'" | null = null;
-  let seen: MiseSetting | undefined;
-  for (const [index, line] of text.split(/\r?\n/).entries()) {
-    const lineNo = index + 1;
-    if (multiline) {
-      if (line.includes(multiline === '"' ? '"""' : "'''")) multiline = null;
-      continue;
-    }
-    if (braceDepth > 0) {
-      braceDepth += braceDelta(line);
-      if (braceDepth < 0) braceDepth = 0;
-      continue;
-    }
-    const header = tomlHeader(line);
-    if (header !== undefined) {
-      const name = unquoteTomlKey(header.name);
-      section = header.array || name !== "settings" ? "other" : "settings";
-      continue;
-    }
-    const assignment = tomlAssignment(line);
-    if (assignment === undefined) continue;
-    const selected =
-      (section === "root" && assignment.key === "settings.minimum_release_age") ||
-      (section === "settings" && assignment.key === "minimum_release_age");
-    const opened = openTomlMultiline(assignment.value);
-    if (opened) {
-      if (selected) seen = { line: lineNo, value: undefined };
-      multiline = opened;
-      continue;
-    }
-    if (selected) seen = { line: lineNo, value: tomlStringValue(assignment.value) };
-    const depth = braceDelta(assignment.value);
-    if (depth > 0) braceDepth = depth;
+  let document: unknown;
+  try {
+    document = parse(text);
+  } catch {
+    return { line: 1, value: undefined };
   }
-  return seen;
+  const keys = parseTomlKeys(text);
+  if (!isTomlTable(document) || keys?.kind !== "table") return { line: 1, value: undefined };
+  const setting = lookupSetting(document, keys, ["settings", "minimum_release_age"]);
+  if (setting === undefined) return undefined;
+  return {
+    line: setting.line,
+    value: typeof setting.value === "string" ? setting.value : undefined,
+  };
+}
+
+function lookupSetting(
+  value: unknown,
+  spot: TomlKeys,
+  parts: readonly string[],
+): { line: number; value: unknown } | undefined {
+  let current = value;
+  let node = spot;
+  for (const part of parts) {
+    if (!isTomlTable(current) || node.kind !== "table" || !Object.hasOwn(current, part))
+      return undefined;
+    const next = node.entries.get(part);
+    if (next === undefined) return undefined;
+    current = current[part];
+    node = next;
+  }
+  return { line: node.line, value: current };
 }
 
 function finding(path: string, line: number, message: string): Finding {

@@ -463,12 +463,12 @@
     "stderr": ""
   },
   {
-    "name": "fail: the last exclude-newer of 6 days fails",
+    "name": "fail: a repeated exclude-newer key is not valid",
     "files": {
       "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\nexclude-newer = \"6 days\"\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:3: exclude-newer must be at least 7 days\n",
+    "stdout": "pyproject.toml:1: pyproject is not valid\n",
     "stderr": ""
   },
   {
@@ -717,12 +717,12 @@
     "stderr": ""
   },
   {
-    "name": "pass: the last assignment of one dotted exclude-newer key wins",
+    "name": "fail: a repeated dotted exclude-newer key is not valid",
     "files": {
       "pyproject.toml": "tool.uv.exclude-newer = \"7 days\"\ntool.uv.pip.exclude-newer = \"1 day\"\ntool.uv.pip.exclude-newer = \"7 days\"\n"
     },
-    "status": 0,
-    "stdout": "",
+    "status": 1,
+    "stdout": "pyproject.toml:1: pyproject is not valid\n",
     "stderr": ""
   },
   {
@@ -825,12 +825,12 @@
     "stderr": ""
   },
   {
-    "name": "pass: the last exclude-newer in one index element wins",
+    "name": "fail: a repeated exclude-newer in one index element is not valid",
     "files": {
       "uv.toml": "exclude-newer = \"7 days\"\n\n[[index]]\nexclude-newer = \"1 day\"\nexclude-newer = \"7 days\"\n"
     },
-    "status": 0,
-    "stdout": "",
+    "status": 1,
+    "stdout": "uv.toml:1: uv is not valid\n",
     "stderr": ""
   },
   {
@@ -897,12 +897,12 @@
     "stderr": ""
   },
   {
-    "name": "fail: an inline table on the line after equals is judged",
+    "name": "fail: a value on the line after equals is not valid",
     "files": {
       "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\npip =\n{ exclude-newer = \"1 day\" }\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:4: exclude-newer must be at least 7 days\n",
+    "stdout": "pyproject.toml:1: pyproject is not valid\n",
     "stderr": ""
   },
   {
@@ -960,12 +960,30 @@
     "stderr": ""
   },
   {
-    "name": "pass: the last exclude-newer in one array subtable wins",
+    "name": "fail: a repeated exclude-newer in one array subtable is not valid",
     "files": {
       "uv.toml": "exclude-newer = \"7 days\"\n\n[[index]]\n[index.options]\nexclude-newer = \"1 day\"\nexclude-newer = \"7 days\"\n"
     },
+    "status": 1,
+    "stdout": "uv.toml:1: uv is not valid\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a backslash line continuation parses as the single-line value",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"\"\"1\\\n68 hours\"\"\"\n"
+    },
     "status": 0,
     "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: braces after an inline array do not hide the one-day age",
+    "files": {
+      "pyproject.toml": "tool = { uv = { exclude-newer = \"1 day\", constraint-dependencies = [\n  \"requests\"\n] } }\n\n[docs]\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:1: exclude-newer must be at least 7 days\n",
     "stderr": ""
   },
   {
