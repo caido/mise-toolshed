@@ -897,6 +897,42 @@
     "stderr": ""
   },
   {
+    "name": "fail: an inline table on the line after equals is judged",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\npip =\n{ exclude-newer = \"1 day\" }\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:4: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a spaced dotted exclude-newer is the required key",
+    "files": {
+      "pyproject.toml": "tool . uv . exclude-newer = \"1 day\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:1: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a quoted component in a dotted exclude-newer is the required key",
+    "files": {
+      "pyproject.toml": "tool.\"uv\".exclude-newer = \"7 days\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a nul in one key does not replace another key",
+    "files": {
+      "pyproject.toml": "[\"a\\u0000b\"]\nexclude-newer = \"1 day\"\n\n[a.b]\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:1: exclude-newer is not set\npyproject.toml:2: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
     "name": "fail: an unreadable pyproject.toml is not valid",
     "mode": {
       "pyproject.toml": 0

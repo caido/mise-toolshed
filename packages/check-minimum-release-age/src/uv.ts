@@ -2,6 +2,7 @@ import {
   braceDelta,
   multilineDelimiterEnd,
   openTomlMultiline,
+  parseTomlKey,
   quotedSpan,
   tomlAssignment,
   tomlHeader,
@@ -70,6 +71,7 @@ function parseUv(text: string, kind: UvFileKind): UvRead {
   let headerParts: readonly string[] = [];
   let arrayElement: number | undefined;
   const arrayElements = new Map<string, number>();
+  let pendingValue: { readonly parts: readonly string[]; readonly line: number } | undefined;
   let braceDepth = 0;
   const frames: InlineFrame[] = [];
   let container = CLOSED;
@@ -85,9 +87,9 @@ function parseUv(text: string, kind: UvFileKind): UvRead {
     else otherAges.set(target.key, recorded);
   }
 
-  function ageIdentity(parts: readonly string[]): string {
-    const base = parts.join("\0");
-    return arrayElement === undefined ? base : `${base}\0${arrayElement}`;
+  function toAgeIdentity(parts: readonly string[]): string {
+    const base = parts.map((part) => `${part.length}:${part}`).join("/");
+    return arrayElement === undefined ? base : `${base}@${arrayElement}`;
   }
 
   function applyKey(
@@ -95,15 +97,20 @@ function parseUv(text: string, kind: UvFileKind): UvRead {
     keyParts: readonly string[],
     value: string,
     lineNo: number,
+    allowHang = true,
   ): void {
     const parts = [...prefix, ...keyParts];
+    if (allowHang && value.trim() === "") {
+      pendingValue = { parts, line: lineNo };
+      return;
+    }
     if (section === "package" || packageShape(parts) === "entry") notePackage(packageLines, lineNo);
     const entries = parseInlineEntries(value);
     if (entries !== undefined) {
       const role = ageRole(kind, section, parts);
       if (role !== undefined) {
         remember(
-          { role, line: lineNo, key: ageIdentity(parts) },
+          { role, line: lineNo, key: toAgeIdentity(parts) },
           { line: lineNo, value: undefined },
         );
       }
@@ -117,7 +124,7 @@ function parseUv(text: string, kind: UvFileKind): UvRead {
       return;
     }
     const role = ageRole(kind, section, parts);
-    const identity = ageIdentity(parts);
+    const identity = toAgeIdentity(parts);
     const opened = openTomlMultiline(value);
     if (opened) {
       if (role !== undefined) {
@@ -159,6 +166,17 @@ function parseUv(text: string, kind: UvFileKind): UvRead {
       if (multilineTarget !== undefined) multilineText += `${line}\n`;
       continue;
     }
+    if (pendingValue !== undefined) {
+      const trimmed = line.trim();
+      if (trimmed === "" || trimmed.startsWith("#")) continue;
+      const hung = pendingValue;
+      pendingValue = undefined;
+      if (trimmed.startsWith("{")) {
+        applyKey([], hung.parts, line, lineNo, false);
+        continue;
+      }
+      applyKey([], hung.parts, "", hung.line, false);
+    }
     const frame = frames.at(-1);
     if (frame !== undefined) {
       const before = frames.length;
@@ -192,6 +210,7 @@ function parseUv(text: string, kind: UvFileKind): UvRead {
     if (assignment === undefined) continue;
     applyKey(headerParts, assignment.parts, assignment.value, lineNo);
   }
+  if (pendingValue !== undefined) applyKey([], pendingValue.parts, "", pendingValue.line, false);
   if (multilineTarget !== undefined) {
     remember(multilineTarget, { line: multilineTarget.line, value: undefined });
   }
@@ -281,7 +300,7 @@ function parseInlineEntries(value: string): readonly InlineEntry[] | undefined {
       index += 1;
       continue;
     }
-    const key = parseInlineKey(value, index);
+    const key = parseTomlKey(value, index);
     if (key === undefined) break;
     index = getPastSpace(value, key.end);
     if (value[index] !== "=") break;
@@ -292,22 +311,6 @@ function parseInlineEntries(value: string): readonly InlineEntry[] | undefined {
     index = entryValue.end;
   }
   return entries;
-}
-
-function parseInlineKey(
-  value: string,
-  start: number,
-): { readonly parts: readonly string[]; readonly end: number } | undefined {
-  const ch = value[start];
-  if (ch === '"' || ch === "'") {
-    const span = quotedSpan(value, start);
-    if (span === undefined) return undefined;
-    return { parts: [span.text], end: span.end };
-  }
-  const match = /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/.exec(value.slice(start));
-  const text = match?.[0];
-  if (text === undefined) return undefined;
-  return { parts: text.split("."), end: start + text.length };
 }
 
 function parseInlineValue(

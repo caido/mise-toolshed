@@ -11,16 +11,16 @@ export function tomlHeader(line: string): TomlHeader | undefined {
 export function tomlAssignment(
   line: string,
 ): { key: string; parts: readonly string[]; value: string } | undefined {
-  const quoted = /^\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')\s*=\s*(.*)$/.exec(line);
-  if (quoted) {
-    const key = readTomlString(quoted[1] ?? "");
-    if (key === undefined) return undefined;
-    return { key, parts: [key], value: quoted[2] ?? "" };
-  }
-  const bare = /^\s*([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*)\s*=\s*(.*)$/.exec(line);
-  if (bare === null) return undefined;
-  const key = bare[1] ?? "";
-  return { key, parts: key.split("."), value: bare[2] ?? "" };
+  const parsed = parseTomlKey(line, 0);
+  if (parsed === undefined) return undefined;
+  let index = parsed.end;
+  while (line[index] === " " || line[index] === "\t") index += 1;
+  if (line[index] !== "=") return undefined;
+  return {
+    key: parsed.parts.join("."),
+    parts: parsed.parts,
+    value: line.slice(index + 1).trimStart(),
+  };
 }
 
 export function unquoteTomlKey(key: string): string {
@@ -47,7 +47,7 @@ export function quotedSpan(
     const ch = value[index];
     if (ch === quote) return { text, end: index + 1 };
     if (quote === '"' && ch === "\\") {
-      const escaped = basicEscape(value, index);
+      const escaped = parseBasicEscape(value, index);
       if (escaped === undefined) return undefined;
       text += escaped.text;
       index = escaped.last;
@@ -58,7 +58,7 @@ export function quotedSpan(
   return undefined;
 }
 
-function basicEscape(
+function parseBasicEscape(
   value: string,
   slash: number,
 ): { readonly text: string; readonly last: number } | undefined {
@@ -77,31 +77,45 @@ function basicEscape(
 }
 
 export function tomlHeaderComponents(name: string): readonly string[] | undefined {
+  const parsed = parseTomlKey(name, 0);
+  if (parsed === undefined) return undefined;
+  let index = parsed.end;
+  while (name[index] === " " || name[index] === "\t") index += 1;
+  return index === name.length ? parsed.parts : undefined;
+}
+
+export function parseTomlKey(
+  text: string,
+  start: number,
+): { readonly parts: readonly string[]; readonly end: number } | undefined {
   const parts: string[] = [];
-  let index = 0;
-  while (index < name.length) {
-    while (name[index] === " " || name[index] === "\t") index += 1;
-    if (index >= name.length) break;
-    const ch = name[index] ?? "";
+  let index = start;
+  let expectPart = true;
+  while (index < text.length) {
+    while (text[index] === " " || text[index] === "\t") index += 1;
+    const ch = text[index] ?? "";
     if (ch === '"' || ch === "'") {
-      const span = quotedSpan(name, index);
+      const span = quotedSpan(text, index);
       if (span === undefined) return undefined;
       parts.push(span.text);
       index = span.end;
-    } else {
-      const match = /^[A-Za-z0-9_-]+/.exec(name.slice(index));
+      expectPart = false;
+    } else if (/[A-Za-z0-9_-]/.test(ch)) {
+      const match = /^[A-Za-z0-9_-]+/.exec(text.slice(index));
       const part = match?.[0];
       if (part === undefined) return undefined;
       parts.push(part);
       index += part.length;
-    }
-    while (name[index] === " " || name[index] === "\t") index += 1;
-    if (index >= name.length) break;
-    if (name[index] !== ".") return undefined;
+      expectPart = false;
+    } else if (expectPart) return undefined;
+    else break;
+    while (text[index] === " " || text[index] === "\t") index += 1;
+    if (text[index] !== ".") break;
     index += 1;
-    if (index >= name.length) return undefined;
+    expectPart = true;
   }
-  return parts.length === 0 ? undefined : parts;
+  if (expectPart) return undefined;
+  return { parts, end: index };
 }
 
 export function multilineDelimiterEnd(
