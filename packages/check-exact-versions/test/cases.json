@@ -236,6 +236,33 @@
     "stderr": ""
   },
   {
+    "name": "fail: a numeric mise version is not an exact pin",
+    "files": {
+      "mise.toml": "[tools]\nnode = 2.2e0\n"
+    },
+    "status": 1,
+    "stdout": "mise.toml:2: tool node is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a quoted mise version of 2.2 passes",
+    "files": {
+      "mise.toml": "[tools]\nnode = \"2.2\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a space-delimited date does not hide python dependencies",
+    "files": {
+      "pyproject.toml": "generated = 2026-12-04 12:00:00Z\n\n[project]\ndependencies = [\n  \"requests>=2\",\n]\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:5: dependency requests is not an exact version\n",
+    "stderr": ""
+  },
+  {
     "name": "pass: mise tool strings and a pinned plugin",
     "files": {
       "mise.toml": "[tools]\nnode = \"16.15\"\npnpm = \"1.0.0\"\nzizmor = \"24.22.0\"\n\"toolshed:example\" = \"1.0.0\"\n\n[plugins]\ntoolshed = \"https://github.com/caido/mise-toolshed#0123456789abcdef0123456789abcdef01234567\"\n"

@@ -9,6 +9,7 @@ const PNPM_NOT_SET = "minimumReleaseAge is not set";
 const PNPM_TOO_LOW = "minimumReleaseAge must be at least 10080 minutes";
 const MISE_NOT_SET = "minimum_release_age is not set";
 const MISE_TOO_LOW = "minimum_release_age must be at least 7d";
+const MISE_INVALID = "mise is not valid";
 const OVERLAY_NAME = /^config\.[A-Za-z0-9_-]+\.toml$/;
 
 export type MiseText = { readonly path: string; readonly text: string };
@@ -22,7 +23,10 @@ type PnpmAge =
   | { readonly kind: "missing" }
   | { readonly kind: "set"; readonly line: number; readonly minutes: number | undefined };
 
-type MiseSetting = { readonly line: number; readonly value: string | undefined };
+type MiseSetting =
+  | { readonly kind: "missing" }
+  | { readonly kind: "invalid" }
+  | { readonly kind: "set"; readonly line: number; readonly value: string | undefined };
 
 export function judgePnpmWorkspace(relativePath: string, text: string): readonly Finding[] {
   const age = readPnpmAge(text);
@@ -38,13 +42,13 @@ export function judgeMiseFiles(files: readonly MiseText[]): readonly Finding[] {
   const parsed = files.map((file) => {
     const place = misePlace(file.path);
     const setting = readMiseSetting(file.text);
-    if (place.kind === "base" && setting !== undefined) covered.add(place.directory);
+    if (place.kind === "base" && setting.kind === "set") covered.add(place.directory);
     return { path: file.path, place, setting };
   });
   return parsed.flatMap((file) => {
     if (
       file.place.kind === "overlay" &&
-      file.setting === undefined &&
+      file.setting.kind === "missing" &&
       covered.has(file.place.directory)
     ) {
       return [];
@@ -63,11 +67,9 @@ function misePlace(relativePath: string): MisePlace {
   return { kind: "solo" };
 }
 
-function judgeMiseSetting(
-  relativePath: string,
-  setting: MiseSetting | undefined,
-): readonly Finding[] {
-  if (setting === undefined) return [finding(relativePath, 1, MISE_NOT_SET)];
+function judgeMiseSetting(relativePath: string, setting: MiseSetting): readonly Finding[] {
+  if (setting.kind === "invalid") return [finding(relativePath, 1, MISE_INVALID)];
+  if (setting.kind === "missing") return [finding(relativePath, 1, MISE_NOT_SET)];
   if (setting.value === undefined) return [finding(relativePath, setting.line, MISE_TOO_LOW)];
   const age = parseMiseAge(setting.value);
   if (age.kind === "duration" && age.milliseconds >= SEVEN_DAYS_MS) return [];
@@ -91,18 +93,19 @@ function plainMinutes(scalar: string): number | undefined {
   return Number.isFinite(minutes) ? minutes : undefined;
 }
 
-function readMiseSetting(text: string): MiseSetting | undefined {
+function readMiseSetting(text: string): MiseSetting {
   let document: unknown;
   try {
     document = parse(text);
   } catch {
-    return { line: 1, value: undefined };
+    return { kind: "invalid" };
   }
   const keys = parseTomlKeys(text);
-  if (!isTomlTable(document) || keys?.kind !== "table") return { line: 1, value: undefined };
+  if (!isTomlTable(document) || keys?.kind !== "table") return { kind: "invalid" };
   const setting = getSetting(document, keys, ["settings", "minimum_release_age"]);
-  if (setting === undefined) return undefined;
+  if (setting === undefined) return { kind: "missing" };
   return {
+    kind: "set",
     line: setting.line,
     value: typeof setting.value === "string" ? setting.value : undefined,
   };

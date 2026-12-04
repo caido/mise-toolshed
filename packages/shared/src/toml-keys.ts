@@ -6,6 +6,7 @@ export type TomlKeys =
       readonly kind: "table";
       readonly line: number;
       explicit: boolean;
+      inline: boolean;
       readonly entries: Map<string, TomlKeys>;
     }
   | { readonly kind: "array"; readonly line: number; readonly items: TomlKeys[] };
@@ -14,6 +15,7 @@ type TableNode = {
   kind: "table";
   line: number;
   explicit: boolean;
+  inline: boolean;
   entries: Map<string, TomlKeys>;
 };
 
@@ -39,7 +41,14 @@ class Scanner {
   constructor(private readonly text: string) {}
 
   parseDocument(): TableNode {
-    const root: TableNode = { kind: "table", line: 1, explicit: true, entries: new Map() };
+    if (this.text.charCodeAt(0) === 0xfeff) this.index = 1;
+    const root: TableNode = {
+      kind: "table",
+      line: 1,
+      explicit: true,
+      inline: false,
+      entries: new Map(),
+    };
     let current = root;
     while (this.index < this.text.length) {
       this.skipWs();
@@ -85,14 +94,30 @@ class Scanner {
     if (ch === "{") return this.parseInline(valueLine);
     if (ch === "[") return this.parseArray(valueLine);
     if (ch === undefined || isStop(ch)) throw new TomlKeysError("value");
+    const start = this.index;
     this.index += 1;
     while (this.index < this.text.length && !isStop(this.text[this.index] ?? "")) this.index += 1;
+    const token = this.text.slice(start, this.index);
+    if (
+      /^\d{4}-\d{2}-\d{2}$/.test(token) &&
+      this.text[this.index] === " " &&
+      isDigit(this.text[this.index + 1] ?? "")
+    ) {
+      this.index += 1;
+      while (this.index < this.text.length && !isStop(this.text[this.index] ?? "")) this.index += 1;
+    }
     return { kind: "scalar", line: valueLine };
   }
 
   private parseInline(valueLine: number): TableNode {
     this.index += 1;
-    const table: TableNode = { kind: "table", line: valueLine, explicit: true, entries: new Map() };
+    const table: TableNode = {
+      kind: "table",
+      line: valueLine,
+      explicit: true,
+      inline: true,
+      entries: new Map(),
+    };
     while (this.index < this.text.length) {
       this.skipWs();
       if (this.text[this.index] === "}") {
@@ -180,7 +205,7 @@ class Scanner {
     let out = "";
     while (this.index < this.text.length) {
       if (multiline && this.text.startsWith('"""', this.index)) {
-        this.index += 3;
+        this.index = this.getMultilineEnd('"');
         return out;
       }
       if (!multiline && this.text[this.index] === '"') {
@@ -207,12 +232,20 @@ class Scanner {
   }
 
   private continuedLine(): boolean {
-    const next = this.text[this.index + 1];
-    if (next !== "\n" && next !== "\r") return false;
-    this.index += 1;
+    let look = this.index + 1;
+    while (this.text[look] === " " || this.text[look] === "\t") look += 1;
+    if (this.text[look] !== "\n" && this.text[look] !== "\r") return false;
+    this.index = look;
     this.bumpNewline();
     while (this.text[this.index] === " " || this.text[this.index] === "\t") this.index += 1;
     return true;
+  }
+
+  private getMultilineEnd(quote: string): number {
+    let index = this.index;
+    if (this.text[index + 3] === quote) index += 1;
+    if (this.text[index + 3] === quote) index += 1;
+    return index + 3;
   }
 
   private basicEscape(): string {
@@ -220,8 +253,8 @@ class Scanner {
     const marker = this.text[this.index];
     if (marker === undefined) throw new TomlKeysError("escape");
     this.index += 1;
-    if (marker === "u" || marker === "U") {
-      const size = marker === "u" ? 4 : 8;
+    if (marker === "x" || marker === "u" || marker === "U") {
+      const size = marker === "x" ? 2 : marker === "u" ? 4 : 8;
       const hex = this.text.slice(this.index, this.index + size);
       if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length !== size) throw new TomlKeysError("hex");
       this.index += size;
@@ -235,6 +268,7 @@ class Scanner {
       n: "\n",
       f: "\f",
       r: "\r",
+      e: "\u001b",
       '"': '"',
       "\\": "\\",
     };
@@ -261,8 +295,12 @@ class Scanner {
     const closer = multiline ? "'''" : "'";
     let out = "";
     while (this.index < this.text.length) {
-      if (this.text.startsWith(closer, this.index)) {
-        this.index += closer.length;
+      if (multiline && this.text.startsWith(closer, this.index)) {
+        this.index = this.getMultilineEnd("'");
+        return out;
+      }
+      if (!multiline && this.text[this.index] === "'") {
+        this.index += 1;
         return out;
       }
       const ch = this.text[this.index] ?? "";
@@ -366,7 +404,7 @@ function openHeader(
 function openTable(parent: TableNode, name: string, line: number, explicit: boolean): TableNode {
   const existing = parent.entries.get(name);
   if (existing === undefined) {
-    const created: TableNode = { kind: "table", line, explicit, entries: new Map() };
+    const created: TableNode = { kind: "table", line, explicit, inline: false, entries: new Map() };
     parent.entries.set(name, created);
     return created;
   }
@@ -383,7 +421,13 @@ function openArray(parent: TableNode, name: string, line: number): TableNode {
     parent.entries.set(name, existing);
   }
   if (existing.kind !== "array") throw new TomlKeysError("array");
-  const table: TableNode = { kind: "table", line, explicit: true, entries: new Map() };
+  const table: TableNode = {
+    kind: "table",
+    line,
+    explicit: true,
+    inline: false,
+    entries: new Map(),
+  };
   existing.items.push(table);
   return table;
 }
@@ -401,7 +445,13 @@ function putKey(table: TableNode, parts: readonly string[], value: TomlKeys, lin
 function childTable(parent: TableNode, name: string, line: number): TableNode {
   const existing = parent.entries.get(name);
   if (existing === undefined) {
-    const created: TableNode = { kind: "table", line, explicit: false, entries: new Map() };
+    const created: TableNode = {
+      kind: "table",
+      line,
+      explicit: false,
+      inline: false,
+      entries: new Map(),
+    };
     parent.entries.set(name, created);
     return created;
   }
@@ -411,6 +461,10 @@ function childTable(parent: TableNode, name: string, line: number): TableNode {
     if (last?.kind === "table") return last;
   }
   throw new TomlKeysError("table");
+}
+
+function isDigit(ch: string): boolean {
+  return ch >= "0" && ch <= "9";
 }
 
 function isStop(ch: string): boolean {

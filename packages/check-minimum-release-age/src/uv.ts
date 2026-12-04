@@ -67,6 +67,7 @@ function walkUv(
 ): boolean {
   if (Array.isArray(value)) {
     if (spot.kind !== "array" || value.length !== spot.items.length) return false;
+    if (path.at(-1) !== "index") return true;
     for (let index = 0; index < value.length; index += 1) {
       const item = spot.items[index];
       if (
@@ -98,7 +99,8 @@ function walkUv(
         if (line === undefined) return false;
         if (line < first) first = line;
       }
-      if (Number.isFinite(first)) collected.packages.push(first);
+      if (Number.isFinite(first))
+        collected.packages.push(childSpot.inline ? childSpot.line : first);
     }
     if (!walkUv(child, childSpot, childPath, kind, collected)) return false;
   }

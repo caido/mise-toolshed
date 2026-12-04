@@ -117,8 +117,5 @@ function pluginSite(name: string, text: string, relativePath: string, line: numb
 }
 
 function toolText(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (typeof value === "number" && Number.isFinite(value)) return String(value);
-  if (typeof value === "boolean") return value ? "true" : "false";
-  return "";
+  return typeof value === "string" ? value : "";
 }

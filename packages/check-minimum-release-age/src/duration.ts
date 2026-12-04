@@ -114,6 +114,7 @@ export function parseMiseAge(text: string): SpanAge {
 export function parseUvAge(text: string): SpanAge {
   const trimmed = text.trim();
   const source = trimmed.startsWith("-") ? trimmed.slice(1).trimStart() : trimmed;
+  if (/^\d+$/.test(source)) return { kind: "reject" };
   const parsed = parseSpan(source);
   if (parsed.kind === "reject") return parsed;
   if (parsed.parts.years !== 0 || parsed.parts.months !== 0) return { kind: "reject" };
