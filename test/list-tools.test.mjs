@@ -2,14 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mise, must, withPlugin } from "./plugin/support.mjs";
 
-const names = [
-  "get-skills",
-  "check-exact-versions",
-  "check-lockfiles",
-  "check-minimum-release-age",
-];
+const names = ["check-exact-versions", "check-lockfiles", "check-minimum-release-age"];
 
-test("mise search lists get-skills beside the released tools", async () => {
+test("mise search lists the released tools", async () => {
   await withPlugin(({ env, project }) => {
     const listed = must(
       mise(env, project, ["search", "toolshed:", "--match-type", "contains", "--no-header"]),
