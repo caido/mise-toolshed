@@ -236,12 +236,12 @@
     "stderr": ""
   },
   {
-    "name": "fail: a numeric mise version is not an exact pin",
+    "name": "pass: a numeric mise version uses the parsed number",
     "files": {
       "mise.toml": "[tools]\nnode = 2.2e0\n"
     },
-    "status": 1,
-    "stdout": "mise.toml:2: tool node is not an exact version\n",
+    "status": 0,
+    "stdout": "",
     "stderr": ""
   },
   {
