@@ -60,15 +60,14 @@ git tag check-exact-versions-v1.0.0 && git push origin check-exact-versions-v1.0
 
 ## Agent skills
 
-`.mise/config.toml` pins the Skills CLI (`"npm:skills"`) at `1.7.2`. That package needs Node >= 22.20.0. The `node` pin in this repo is 24.22.0.
+`.mise/config.toml` pins the Skills CLI (`"npm:skills"`) at `1.7.2`. That package needs Node >= 22.20.0. `.mise/config.toml` pins `node` at 24.22.0.
 
-`.agents/skills/` holds `domain-modeling`, `grilling`, `grill-with-docs`, `codebase-design`, `code-review`, and `tdd` from `skills/` in [caido/ai-ops](https://github.com/caido/ai-ops). `skills-lock.json` records the commit. Commit `.agents/skills/` and `skills-lock.json`. `.gitignore` does not list them. `playbook-verify-toolshed` is this repository's skill. `.cursor/skills/playbook-verify-toolshed` is a symlink to `.agents/skills/playbook-verify-toolshed`.
+`.agents/skills/` holds the skills installed from [caido/ai-ops](https://github.com/caido/ai-ops). `skills-lock.json` records the commit. `playbook-verify-toolshed` is the verification skill. `.cursor/skills/playbook-verify-toolshed` is a symlink to `.agents/skills/playbook-verify-toolshed`.
 
-Add one skill from ai-ops. `skills install` is the same command as `skills add`.
+Add a skill. `skills install` is `skills add`.
 
 ```bash
-skills add caido/ai-ops --skill domain-modeling -y
-skills install caido/ai-ops --skill grilling -y
+skills add caido/ai-ops --skill playbook-implement -y
 ```
 
 Refresh the locked copies, then commit `.agents/skills/` and `skills-lock.json`.
