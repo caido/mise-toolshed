@@ -1,20 +1,17 @@
-import { parse } from "smol-toml";
-import { isTomlTable, parseTomlKeys, type TomlKeys } from "./toml-keys.js";
+import { getTomlKeyLine, isTomlTable, parseToml } from "./parsers/toml.js";
 import type { DependencySite, ParsedFile, PinSite } from "./types.js";
 import { unreadable } from "./unreadable-file.js";
 
 export function parsePyproject(relativePath: string, text: string): ParsedFile {
   let document: unknown;
   try {
-    document = parse(text);
+    document = parseToml(text);
   } catch {
     return unreadable(relativePath, "pyproject");
   }
-  const keys = parseTomlKeys(text);
-  if (!isTomlTable(document) || keys?.kind !== "table")
-    return unreadable(relativePath, "pyproject");
+  if (!isTomlTable(document)) return unreadable(relativePath, "pyproject");
   const sites: PinSite[] = [];
-  if (!pushProject(sites, document, keys, relativePath))
+  if (!pushProject(sites, document, text, relativePath))
     return unreadable(relativePath, "pyproject");
   return { sites, miseUvLocked: false, npmrcFrozen: false };
 }
@@ -22,24 +19,22 @@ export function parsePyproject(relativePath: string, text: string): ParsedFile {
 function pushProject(
   sites: PinSite[],
   document: Record<string, unknown>,
-  keys: Extract<TomlKeys, { kind: "table" }>,
+  text: string,
   relativePath: string,
 ): boolean {
   const project = document.project;
-  const projectKeys = keys.entries.get("project");
-  if (project !== undefined || projectKeys !== undefined) {
-    if (!isTomlTable(project) || projectKeys?.kind !== "table") return false;
-    if (
-      !pushGroup(sites, project.dependencies, projectKeys.entries.get("dependencies"), relativePath)
-    ) {
+  if (project !== undefined) {
+    if (!isTomlTable(project)) return false;
+    if (!pushGroup(sites, project.dependencies, text, relativePath, "dependencies", "[project]")) {
       return false;
     }
     if (
       !pushGroups(
         sites,
         project["optional-dependencies"],
-        projectKeys.entries.get("optional-dependencies"),
+        text,
         relativePath,
+        "[project.optional-dependencies]",
       )
     ) {
       return false;
@@ -48,21 +43,23 @@ function pushProject(
   return pushGroups(
     sites,
     document["dependency-groups"],
-    keys.entries.get("dependency-groups"),
+    text,
     relativePath,
+    "[dependency-groups]",
   );
 }
 
 function pushGroups(
   sites: PinSite[],
   value: unknown,
-  spot: TomlKeys | undefined,
+  text: string,
   relativePath: string,
+  header: string,
 ): boolean {
-  if (value === undefined && spot === undefined) return true;
-  if (!isTomlTable(value) || spot?.kind !== "table") return false;
+  if (value === undefined) return true;
+  if (!isTomlTable(value)) return false;
   for (const name of Object.keys(value)) {
-    if (!pushGroup(sites, value[name], spot.entries.get(name), relativePath)) return false;
+    if (!pushGroup(sites, value[name], text, relativePath, name, header)) return false;
   }
   return true;
 }
@@ -70,17 +67,17 @@ function pushGroups(
 function pushGroup(
   sites: PinSite[],
   value: unknown,
-  spot: TomlKeys | undefined,
+  text: string,
   relativePath: string,
+  key: string,
+  header: string,
 ): boolean {
-  if (value === undefined && spot === undefined) return true;
-  if (!Array.isArray(value) || spot?.kind !== "array" || value.length !== spot.items.length)
-    return false;
-  for (let index = 0; index < value.length; index += 1) {
-    const spec = value[index];
-    const item = spot.items[index];
-    if (typeof spec !== "string" || item?.kind !== "scalar") return false;
-    sites.push(pythonSite(relativePath, item.line, spec));
+  if (value === undefined) return true;
+  if (!Array.isArray(value)) return false;
+  const line = getTomlKeyLine(text, key, header);
+  for (const spec of value) {
+    if (typeof spec !== "string") return false;
+    sites.push(pythonSite(relativePath, line, spec));
   }
   return true;
 }

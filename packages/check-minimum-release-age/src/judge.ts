@@ -1,5 +1,4 @@
-import { parse } from "smol-toml";
-import { isTomlTable, parseTomlKeys, type TomlKeys } from "../../shared/src/toml-keys.js";
+import { getTomlKeyLine, isTomlTable, parseToml } from "../../shared/src/parsers/toml.js";
 import { parseYamlKey, yamlScalar } from "../../shared/src/yaml-scan.js";
 import type { Finding } from "../../shared/src/types.js";
 import { parseMiseAge, SEVEN_DAYS_MS } from "./duration.js";
@@ -96,37 +95,21 @@ function plainMinutes(scalar: string): number | undefined {
 function readMiseSetting(text: string): MiseSetting {
   let document: unknown;
   try {
-    document = parse(text);
+    document = parseToml(text);
   } catch {
     return { kind: "invalid" };
   }
-  const keys = parseTomlKeys(text);
-  if (!isTomlTable(document) || keys?.kind !== "table") return { kind: "invalid" };
-  const setting = getSetting(document, keys, ["settings", "minimum_release_age"]);
-  if (setting === undefined) return { kind: "missing" };
+  if (!isTomlTable(document)) return { kind: "invalid" };
+  const settings = document.settings;
+  if (!isTomlTable(settings) || !Object.hasOwn(settings, "minimum_release_age")) {
+    return { kind: "missing" };
+  }
+  const value = settings.minimum_release_age;
   return {
     kind: "set",
-    line: setting.line,
-    value: typeof setting.value === "string" ? setting.value : undefined,
+    line: getTomlKeyLine(text, "minimum_release_age", "[settings]"),
+    value: typeof value === "string" ? value : undefined,
   };
-}
-
-function getSetting(
-  value: unknown,
-  spot: TomlKeys,
-  parts: readonly string[],
-): { line: number; value: unknown } | undefined {
-  let current = value;
-  let node = spot;
-  for (const part of parts) {
-    if (!isTomlTable(current) || node.kind !== "table" || !Object.hasOwn(current, part))
-      return undefined;
-    const next = node.entries.get(part);
-    if (next === undefined) return undefined;
-    current = current[part];
-    node = next;
-  }
-  return { line: node.line, value: current };
 }
 
 function finding(path: string, line: number, message: string): Finding {

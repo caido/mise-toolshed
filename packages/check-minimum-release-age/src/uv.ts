@@ -1,5 +1,4 @@
-import { parse } from "smol-toml";
-import { isTomlTable, parseTomlKeys, type TomlKeys } from "../../shared/src/toml-keys.js";
+import { getTomlKeyLine, isTomlTable, parseToml } from "../../shared/src/parsers/toml.js";
 import type { Finding } from "../../shared/src/types.js";
 import { parseUvAge, SEVEN_DAYS_MS } from "./duration.js";
 
@@ -18,16 +17,12 @@ export function judgeUvFile(
 ): readonly Finding[] {
   let document: unknown;
   try {
-    document = parse(text);
+    document = parseToml(text);
   } catch {
     return [finding(relativePath, 1, invalidMessage(kind))];
   }
-  const keys = parseTomlKeys(text);
-  if (!isTomlTable(document) || keys?.kind !== "table") {
-    return [finding(relativePath, 1, invalidMessage(kind))];
-  }
-  const read = collectUv(document, keys, kind);
-  if (read === undefined) return [finding(relativePath, 1, invalidMessage(kind))];
+  if (!isTomlTable(document)) return [finding(relativePath, 1, invalidMessage(kind))];
+  const read = collectUv(document, text, kind);
   const findings: Finding[] = [];
   if (read.required === undefined) findings.push(finding(relativePath, 1, NOT_SET));
   else if (!isAtLeastSevenDays(read.required.value)) {
@@ -52,59 +47,56 @@ type UvCollected = {
   packages: number[];
 };
 
-function collectUv(value: unknown, spot: TomlKeys, kind: UvFileKind): UvCollected | undefined {
+function collectUv(value: unknown, text: string, kind: UvFileKind): UvCollected {
   const collected: UvCollected = { required: undefined, others: [], packages: [] };
-  if (!walkUv(value, spot, [], kind, collected)) return undefined;
+  walkUv(value, text, [], kind, collected);
   return collected;
 }
 
 function walkUv(
   value: unknown,
-  spot: TomlKeys,
+  text: string,
   path: readonly string[],
   kind: UvFileKind,
   collected: UvCollected,
-): boolean {
+): void {
   if (Array.isArray(value)) {
-    if (spot.kind !== "array" || value.length !== spot.items.length) return false;
-    if (path.at(-1) !== "index") return true;
+    if (path.at(-1) !== "index") return;
     for (let index = 0; index < value.length; index += 1) {
-      const item = spot.items[index];
-      if (
-        item === undefined ||
-        !walkUv(value[index], item, [...path, String(index)], kind, collected)
-      ) {
-        return false;
-      }
+      walkUv(value[index], text, [...path, String(index)], kind, collected);
     }
-    return true;
+    return;
   }
-  if (!isTomlTable(value)) return true;
-  if (spot.kind !== "table") return false;
+  if (!isTomlTable(value)) return;
   for (const key of Object.keys(value)) {
     const child = value[key];
-    const childSpot = spot.entries.get(key);
-    if (childSpot === undefined) return false;
     const childPath = [...path, key];
     if (key === "exclude-newer") {
-      const hit = { line: childSpot.line, value: child };
+      const hit = { line: getTomlKeyLine(text, key, tableHeader(childPath)), value: child };
       if (isRequired(kind, childPath)) collected.required = hit;
       else collected.others.push(hit);
     }
-    if (key === "exclude-newer-package" && isTomlTable(child)) {
-      if (childSpot.kind !== "table") return false;
-      let first = Number.POSITIVE_INFINITY;
-      for (const name of Object.keys(child)) {
-        const line = childSpot.entries.get(name)?.line;
-        if (line === undefined) return false;
-        if (line < first) first = line;
-      }
-      if (Number.isFinite(first))
-        collected.packages.push(childSpot.inline ? childSpot.line : first);
+    if (key === "exclude-newer-package" && isTomlTable(child) && Object.keys(child).length > 0) {
+      collected.packages.push(getTomlKeyLine(text, key, ownHeader(childPath)));
     }
-    if (!walkUv(child, childSpot, childPath, kind, collected)) return false;
+    walkUv(child, text, childPath, kind, collected);
   }
-  return true;
+}
+
+function ownHeader(path: readonly string[]): string | undefined {
+  const names = path.filter((part) => !/^\d+$/.test(part));
+  if (names.length === 0) return undefined;
+  return `[${names.join(".")}]`;
+}
+
+function tableHeader(path: readonly string[]): string | undefined {
+  const parents = path.slice(0, -1);
+  if (parents.length === 0) return undefined;
+  const array = /^\d+$/.test(parents[parents.length - 1] ?? "");
+  const names = parents.filter((part) => !/^\d+$/.test(part));
+  if (names.length === 0) return undefined;
+  const body = names.join(".");
+  return array ? `[[${body}]]` : `[${body}]`;
 }
 
 function isRequired(kind: UvFileKind, path: readonly string[]): boolean {

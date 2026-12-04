@@ -551,7 +551,7 @@
       "uv.toml": "exclude-newer = \"1 week\"\n\n[exclude-newer-package]\ntqdm = \"1 day\"\n"
     },
     "status": 1,
-    "stdout": "uv.toml:4: exclude-newer-package is set\n",
+    "stdout": "uv.toml:3: exclude-newer-package is set\n",
     "stderr": ""
   },
   {
@@ -733,7 +733,7 @@
       "pyproject.toml": "tool.uv.exclude-newer = \"7 days\"\ntool.uv.pip.exclude-newer = \"1 day\"\ntool.docs.exclude-newer = \"7 days\"\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:2: exclude-newer must be at least 7 days\n",
+    "stdout": "pyproject.toml:1: exclude-newer must be at least 7 days\n",
     "stderr": ""
   },
   {
@@ -778,7 +778,7 @@
       "uv.toml": "exclude-newer = \"7 days\"\nexclude-newer-package.tqdm = false\n"
     },
     "status": 1,
-    "stdout": "uv.toml:2: exclude-newer-package is set\n",
+    "stdout": "uv.toml:1: exclude-newer-package is set\n",
     "stderr": ""
   },
   {
@@ -787,7 +787,7 @@
       "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\npip = { exclude-newer = \"1 day\" }\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:3: exclude-newer must be at least 7 days\n",
+    "stdout": "pyproject.toml:2: exclude-newer must be at least 7 days\n",
     "stderr": ""
   },
   {
@@ -796,7 +796,7 @@
       "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\npip = { exclude-newer-package = { tqdm = \"1 day\" } }\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:3: exclude-newer-package is set\n",
+    "stdout": "pyproject.toml:1: exclude-newer-package is set\n",
     "stderr": ""
   },
   {
@@ -805,7 +805,7 @@
       "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\npip = {\nexclude-newer = \"1 day\"\n}\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:4: exclude-newer must be at least 7 days\n",
+    "stdout": "pyproject.toml:2: exclude-newer must be at least 7 days\n",
     "stderr": ""
   },
   {
@@ -814,7 +814,7 @@
       "pyproject.toml": "tool.uv.exclude-newer = \"7 days\"\ntool.docs = { exclude-newer = \"1 day\" }\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:2: exclude-newer must be at least 7 days\n",
+    "stdout": "pyproject.toml:1: exclude-newer must be at least 7 days\n",
     "stderr": ""
   },
   {
@@ -1012,7 +1012,7 @@
       "pyproject.toml": "tool = { uv = { exclude-newer = \"1 day\", constraint-dependencies = [\n  \"requests\"\n] } }\n\n[docs]\nexclude-newer = \"7 days\"\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:1: exclude-newer must be at least 7 days\n",
+    "stdout": "pyproject.toml:6: exclude-newer must be at least 7 days\n",
     "stderr": ""
   },
   {

@@ -178,7 +178,7 @@
       "apps/pyproject.toml": "[project]\ndependencies = [\n  \"requests>=2\",\n]\n"
     },
     "status": 1,
-    "stdout": "apps/pyproject.toml:3: dependency requests is not an exact version\n",
+    "stdout": "apps/pyproject.toml:2: dependency requests is not an exact version\n",
     "stderr": ""
   },
   {
@@ -187,7 +187,7 @@
       "pyproject.toml": "[project]\ndependencies = [\n  \"requests!=2\",\n  \"requests>=2\",\n  \"requests<=2\",\n  \"requests~=2\",\n  \"requests>2\",\n  \"requests<2\",\n]\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:3: dependency requests is not an exact version\npyproject.toml:4: dependency requests is not an exact version\npyproject.toml:5: dependency requests is not an exact version\npyproject.toml:6: dependency requests is not an exact version\npyproject.toml:7: dependency requests is not an exact version\npyproject.toml:8: dependency requests is not an exact version\n",
+    "stdout": "pyproject.toml:2: dependency requests is not an exact version\npyproject.toml:2: dependency requests is not an exact version\npyproject.toml:2: dependency requests is not an exact version\npyproject.toml:2: dependency requests is not an exact version\npyproject.toml:2: dependency requests is not an exact version\npyproject.toml:2: dependency requests is not an exact version\n",
     "stderr": ""
   },
   {
@@ -196,7 +196,7 @@
       "apps/pyproject.toml": "[project]\ndependencies = [\n  \"pkg @ git+https://example.com/r.git@main#subdirectory=0123456789abcdef0123456789abcdef01234567\",\n]\n"
     },
     "status": 1,
-    "stdout": "apps/pyproject.toml:3: dependency pkg git pin is not 40 hex\n",
+    "stdout": "apps/pyproject.toml:2: dependency pkg git pin is not 40 hex\n",
     "stderr": ""
   },
   {
@@ -214,7 +214,7 @@
       "pyproject.toml": "[project]\ndependencies = [\n  \"requests==2.32.*\",\n]\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:3: dependency requests is not an exact version\n",
+    "stdout": "pyproject.toml:2: dependency requests is not an exact version\n",
     "stderr": ""
   },
   {
@@ -223,7 +223,7 @@
       "pyproject.toml": "[project]\ndependencies = [\n  \"pkg @ https://files.pythonhosted.org/packages/a/b/requests-2.32.3-py3-none-any.whl\",\n]\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:3: dependency pkg is not an exact version\n",
+    "stdout": "pyproject.toml:2: dependency pkg is not an exact version\n",
     "stderr": ""
   },
   {
@@ -232,7 +232,7 @@
       "pyproject.toml": "[project]\ndependencies = [\n  \"pkg @ https://example.com/foo==1.2.3.whl\",\n]\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:3: dependency pkg is not an exact version\n",
+    "stdout": "pyproject.toml:2: dependency pkg is not an exact version\n",
     "stderr": ""
   },
   {
@@ -259,7 +259,7 @@
       "pyproject.toml": "generated = 2026-12-04 12:00:00Z\n\n[project]\ndependencies = [\n  \"requests>=2\",\n]\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:5: dependency requests is not an exact version\n",
+    "stdout": "pyproject.toml:4: dependency requests is not an exact version\n",
     "stderr": ""
   },
   {
@@ -593,7 +593,7 @@
       "pyproject.toml": "[project.optional-dependencies]\ndev = [\n  \"requests>=2\",\n]\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:3: dependency requests is not an exact version\n",
+    "stdout": "pyproject.toml:2: dependency requests is not an exact version\n",
     "stderr": ""
   },
   {
@@ -602,7 +602,7 @@
       "pyproject.toml": "[dependency-groups]\ntest = [\n  \"requests>=2\",\n]\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:3: dependency requests is not an exact version\n",
+    "stdout": "pyproject.toml:2: dependency requests is not an exact version\n",
     "stderr": ""
   },
   {
@@ -620,7 +620,7 @@
       "pyproject.toml": "[project]\ndependencies = [\n  \"requests==\",\n]\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:3: dependency requests is not an exact version\n",
+    "stdout": "pyproject.toml:2: dependency requests is not an exact version\n",
     "stderr": ""
   },
   {
@@ -740,7 +740,7 @@
       "mise.toml": "[[tools.\"github:taiki-e/cargo-nextest\"]]\nversion = \"cargo-nextest-0.9.126\"\n\n[[tools.\"github:taiki-e/cargo-nextest\"]]\nversion = \"latest\"\n"
     },
     "status": 1,
-    "stdout": "mise.toml:5: tool github:taiki-e/cargo-nextest is not an exact version\n",
+    "stdout": "mise.toml:2: tool github:taiki-e/cargo-nextest is not an exact version\n",
     "stderr": ""
   },
   {
