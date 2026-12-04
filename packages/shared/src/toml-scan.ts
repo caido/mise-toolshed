@@ -8,16 +8,19 @@ export function tomlHeader(line: string): TomlHeader | undefined {
   return undefined;
 }
 
-export function tomlAssignment(line: string): { key: string; value: string } | undefined {
+export function tomlAssignment(
+  line: string,
+): { key: string; parts: readonly string[]; value: string } | undefined {
   const quoted = /^\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')\s*=\s*(.*)$/.exec(line);
   if (quoted) {
     const key = readTomlString(quoted[1] ?? "");
     if (key === undefined) return undefined;
-    return { key, value: quoted[2] ?? "" };
+    return { key, parts: [key], value: quoted[2] ?? "" };
   }
   const bare = /^\s*([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*)\s*=\s*(.*)$/.exec(line);
   if (bare === null) return undefined;
-  return { key: bare[1] ?? "", value: bare[2] ?? "" };
+  const key = bare[1] ?? "";
+  return { key, parts: key.split("."), value: bare[2] ?? "" };
 }
 
 export function unquoteTomlKey(key: string): string {
@@ -44,15 +47,33 @@ export function quotedSpan(
     const ch = value[index];
     if (ch === quote) return { text, end: index + 1 };
     if (quote === '"' && ch === "\\") {
-      const next = value[index + 1];
-      if (next === undefined) return undefined;
-      text += next === "n" ? "\n" : next === "t" ? "\t" : next;
-      index += 1;
+      const escaped = basicEscape(value, index);
+      if (escaped === undefined) return undefined;
+      text += escaped.text;
+      index = escaped.last;
       continue;
     }
     text += ch ?? "";
   }
   return undefined;
+}
+
+function basicEscape(
+  value: string,
+  slash: number,
+): { readonly text: string; readonly last: number } | undefined {
+  const marker = value[slash + 1];
+  if (marker === undefined) return undefined;
+  if (marker === "u" || marker === "U") {
+    const width = marker === "u" ? 4 : 8;
+    const hex = value.slice(slash + 2, slash + 2 + width);
+    if (!/^[0-9A-Fa-f]+$/.test(hex) || hex.length !== width) return undefined;
+    const code = Number.parseInt(hex, 16);
+    if (code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return undefined;
+    return { text: String.fromCodePoint(code), last: slash + 1 + width };
+  }
+  const simple = marker === "n" ? "\n" : marker === "t" ? "\t" : marker;
+  return { text: simple, last: slash + 1 };
 }
 
 export function tomlHeaderComponents(name: string): readonly string[] | undefined {
