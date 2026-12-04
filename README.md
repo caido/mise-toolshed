@@ -62,15 +62,15 @@ git tag check-exact-versions-v1.0.0 && git push origin check-exact-versions-v1.0
 
 `.mise/config.toml` pins the Skills CLI (`"npm:skills"`) at `1.7.2`. That package needs Node >= 22.20.0. `.mise/config.toml` pins `node` at 24.22.0.
 
-`.agents/skills/` holds the skills installed from [caido/ai-ops](https://github.com/caido/ai-ops). `skills-lock.json` records the commit. `playbook-verify-toolshed` is the verification skill. `.cursor/skills/playbook-verify-toolshed` is a symlink to `.agents/skills/playbook-verify-toolshed`.
+`.agents/skills/` holds the skills installed from [caido/ai-ops](https://github.com/caido/ai-ops). Each `ref` in `skills-lock.json` is the commit `skills add` wrote. `playbook-verify-toolshed` is the verification skill. `.cursor/skills/playbook-verify-toolshed` is a symlink to `.agents/skills/playbook-verify-toolshed`.
 
-Add a skill. `skills install` is `skills add`.
+Add a skill, or move a locked skill to another commit. `skills install` is `skills add`. Repeat `--skill` for each name in `skills-lock.json`. Commit `.agents/skills/` and `skills-lock.json`.
 
 ```bash
-skills add caido/ai-ops --skill playbook-implement -y
+skills add caido/ai-ops#<commit> --skill playbook-implement -y
 ```
 
-Refresh the locked copies, then commit `.agents/skills/` and `skills-lock.json`.
+`skills update` installs the commit stored in `ref`.
 
 ```bash
 skills update -y
