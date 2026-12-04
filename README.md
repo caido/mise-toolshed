@@ -60,17 +60,19 @@ git tag check-exact-versions-v1.0.0 && git push origin check-exact-versions-v1.0
 
 ## Agent skills
 
-`.mise/config.toml` pins the Skills CLI (`"npm:skills"`) at `1.7.2`. That package needs Node >= 22.20.0. `.mise/config.toml` pins `node` at 24.22.0.
+`.mise/config.toml` pins `"npm:skills"` at `1.7.2`. That package needs `node` >= 22.20.0. `.mise/config.toml` pins `node` at 24.22.0.
 
-`.agents/skills/` holds the skills installed from [caido/ai-ops](https://github.com/caido/ai-ops). Each `ref` in `skills-lock.json` is the commit `skills add` wrote. `playbook-verify-toolshed` is the verification skill. `.cursor/skills/playbook-verify-toolshed` is a symlink to `.agents/skills/playbook-verify-toolshed`.
+`skills-lock.json` names the copies from [caido/ai-ops](https://github.com/caido/ai-ops). Each `ref` is the commit `skills add` wrote, and the copy is the matching directory under `.agents/skills/`. `playbook-verify-toolshed` is the verification skill under `.agents/skills/`. `.cursor/skills/playbook-verify-toolshed` is a symlink to `.agents/skills/playbook-verify-toolshed`.
 
-Add a skill, or move a locked skill to another commit. `skills install` is `skills add`. Repeat `--skill` for each name in `skills-lock.json`. Commit `.agents/skills/` and `skills-lock.json`.
+Add a skill that exists at a commit. `skills install` is `skills add`. The command writes `<commit>` into that skill's `ref` and writes the copy. Commit `.agents/skills/` and `skills-lock.json`.
 
 ```bash
-skills add caido/ai-ops#<commit> --skill playbook-implement -y
+skills add caido/ai-ops#<commit> --skill <name> -y
 ```
 
-`skills update` installs the commit stored in `ref`.
+To move a skill that is already in `skills-lock.json`, run `skills add` with a different `<commit>`. That skill's `skillPath` must exist at that `<commit>`.
+
+`skills update` clones the commit in `ref`. It replaces the copy when `computedHash` or `skillPath` differs from that commit. When they match, `ref` and the copy stay as they are.
 
 ```bash
 skills update -y
