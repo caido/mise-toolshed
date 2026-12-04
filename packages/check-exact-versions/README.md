@@ -113,7 +113,7 @@ A `.yml` or `.yaml` file whose parent is `workflows` and whose grandparent is `.
 
 - `image <reference> must contain @sha256:`
 
-Workflow images do not accept `scratch` or a Dockerfile stage name. The digest check is a substring `@sha256:`, so `@sha256:abc` passes. `uses: docker://…` keeps the `docker://` prefix in the reference. Other `uses:` values are not findings. `run:` steps are not findings. A missing `run` alias is `workflow is not valid` on that line.
+Workflow images do not accept `scratch` or a Dockerfile stage name. `uses: docker://…` keeps the `docker://` prefix in the reference. Other `uses:` values are not findings. `run:` steps are not findings. A missing `run` alias is `workflow is not valid` on that line.
 
 ## Tests
 
