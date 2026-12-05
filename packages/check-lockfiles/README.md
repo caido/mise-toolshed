@@ -1,6 +1,6 @@
 # check-lockfiles
 
-`check-lockfiles` scans one directory tree and prints each manifest whose lockfile is missing. It is the [STD-007](https://github.com/caido/engineering/blob/main/standards/STD-007-lockfiles.md) tool.
+`check-lockfiles` scans one directory tree and prints each manifest whose lockfile is missing.
 
 Exact versions are `check-exact-versions`. Release age is `check-minimum-release-age`.
 
