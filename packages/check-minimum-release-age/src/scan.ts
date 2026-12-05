@@ -3,8 +3,11 @@ import path from "node:path";
 import { classify, skipDirectory } from "../../shared/src/classify-path.js";
 import type { Finding } from "../../shared/src/types.js";
 import { judgeMiseFiles, judgePnpmWorkspace, type MiseText } from "./judge.js";
+import { judgeUvFile, type UvFileKind } from "./uv.js";
 
 const PNPM_WORKSPACE = "pnpm-workspace.yaml";
+const PYPROJECT = "pyproject.toml";
+const UV_TOML = "uv.toml";
 
 export function scan(cwd: string): readonly Finding[] {
   const mise: MiseText[] = [];
@@ -31,18 +34,36 @@ function walk(cwd: string, directory: string, mise: MiseText[]): readonly Findin
     }
     if (!entry.isFile()) return [];
     const relative = path.relative(cwd, full).split(path.sep).join("/");
-    if (entry.name !== PNPM_WORKSPACE && classify(relative) !== "mise") return [];
+    const uvKind = uvFileKind(entry.name);
+    if (entry.name !== PNPM_WORKSPACE && uvKind === undefined && classify(relative) !== "mise") {
+      return [];
+    }
     try {
       const text = readFileSync(full, "utf8");
       if (entry.name === PNPM_WORKSPACE) return judgePnpmWorkspace(relative, text);
+      if (uvKind !== undefined) {
+        if (classify(relative) === "mise") mise.push({ path: relative, text });
+        return judgeUvFile(relative, text, uvKind);
+      }
       mise.push({ path: relative, text });
       return [];
     } catch {
-      const message =
-        entry.name === PNPM_WORKSPACE ? "pnpm-workspace is not valid" : "mise is not valid";
-      return [{ path: relative, line: 1, message }];
+      return [{ path: relative, line: 1, message: unreadableMessage(entry.name) }];
     }
   });
+}
+
+function uvFileKind(name: string): UvFileKind | undefined {
+  if (name === PYPROJECT) return "pyproject";
+  if (name === UV_TOML) return "uv";
+  return undefined;
+}
+
+function unreadableMessage(name: string): string {
+  if (name === PNPM_WORKSPACE) return "pnpm-workspace is not valid";
+  if (name === PYPROJECT) return "pyproject is not valid";
+  if (name === UV_TOML) return "uv is not valid";
+  return "mise is not valid";
 }
 
 function byFinding(left: Finding, right: Finding): number {
