@@ -30,7 +30,7 @@ A `mirror` option on the tool replaces the GitHub URLs. The mirror serves `<mirr
 
 `check-pins` is not installed anymore. `mise ls-remote toolshed:check-pins` lists GitHub releases tagged `check-pins-v*`. `mise exec` still runs a copy that is already on disk. `mise install` refuses it.
 
-`check-exact-versions` enforces [STD-006](https://github.com/caido/engineering/blob/main/standards/STD-006-exact-versions.md). What it flags is in [packages/check-exact-versions/README.md](packages/check-exact-versions/README.md). `check-lockfiles` enforces [STD-007](https://github.com/caido/engineering/blob/main/standards/STD-007-lockfiles.md). What it flags is in [packages/check-lockfiles/README.md](packages/check-lockfiles/README.md). `check-minimum-release-age` enforces [STD-008](https://github.com/caido/engineering/blob/main/standards/STD-008-minimum-release-age.md). What it flags is in [packages/check-minimum-release-age/README.md](packages/check-minimum-release-age/README.md). `packages/shared` is private and is not released.
+What `check-exact-versions` flags is in [packages/check-exact-versions/README.md](packages/check-exact-versions/README.md). What `check-lockfiles` flags is in [packages/check-lockfiles/README.md](packages/check-lockfiles/README.md). What `check-minimum-release-age` flags is in [packages/check-minimum-release-age/README.md](packages/check-minimum-release-age/README.md). `packages/shared` is private and is not released.
 
 ## Publish a release
 
