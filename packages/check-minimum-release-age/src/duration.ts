@@ -95,7 +95,7 @@ const UNIT: Record<string, UnitInfo> = {
   nanoseconds: unit("milliseconds", 9, true, 1_000_000),
 };
 
-export type MiseAge =
+export type SpanAge =
   | { readonly kind: "duration"; readonly milliseconds: number }
   | { readonly kind: "reject" };
 
@@ -105,11 +105,31 @@ const ISO =
 const UNIT_TOKEN = /^(\d+)(?:[.,](\d{1,9}))?\s*([A-Za-zµ]+)\s*/;
 const HMS = /^(\d+):(\d+):(\d+)(?:[.,](\d{1,9}))?$/;
 
-export function parseMiseAge(text: string): MiseAge {
+export function parseMiseAge(text: string): SpanAge {
+  const parsed = parseSpan(text);
+  if (parsed.kind === "reject") return parsed;
+  return spanAge(parsed.parts);
+}
+
+export function parseUvAge(text: string): SpanAge {
+  const trimmed = text.trim();
+  const source = trimmed.startsWith("-") ? trimmed.slice(1).trimStart() : trimmed;
+  if (/^\d+$/.test(source)) return { kind: "reject" };
+  const parsed = parseSpan(source);
+  if (parsed.kind === "reject") return parsed;
+  if (parsed.parts.years !== 0 || parsed.parts.months !== 0) return { kind: "reject" };
+  return spanAge(parsed.parts);
+}
+
+function parseSpan(text: string): { kind: "parts"; parts: Parts } | { kind: "reject" } {
   const source = text.trim();
   if (source.length === 0 || source.includes("-") || DATE.test(source)) return { kind: "reject" };
   const parts = partsOf(source);
   if (parts === undefined) return { kind: "reject" };
+  return { kind: "parts", parts };
+}
+
+function spanAge(parts: Parts): SpanAge {
   const milliseconds = toMilliseconds(parts);
   if (!Number.isFinite(milliseconds)) return { kind: "reject" };
   return { kind: "duration", milliseconds };

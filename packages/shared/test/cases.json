@@ -48,7 +48,7 @@
       "pyproject.toml": "[project]\ndependencies = [\n  \"requests==2.32.3\",\n]\n"
     },
     "status": 1,
-    "stdout": "pyproject.toml:3: dependency python requests requests==2.32.3\n",
+    "stdout": "pyproject.toml:2: dependency python requests requests==2.32.3\n",
     "stderr": ""
   },
   {

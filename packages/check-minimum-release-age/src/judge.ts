@@ -1,11 +1,5 @@
+import { getTomlKeyLine, isTomlTable, parseToml } from "../../shared/src/parsers/toml.js";
 import { parseYamlKey, yamlScalar } from "../../shared/src/yaml-scan.js";
-import {
-  braceDelta,
-  readTomlString,
-  tomlAssignment,
-  tomlHeader,
-  unquoteTomlKey,
-} from "../../shared/src/toml-scan.js";
 import type { Finding } from "../../shared/src/types.js";
 import { parseMiseAge, SEVEN_DAYS_MS } from "./duration.js";
 
@@ -14,6 +8,7 @@ const PNPM_NOT_SET = "minimumReleaseAge is not set";
 const PNPM_TOO_LOW = "minimumReleaseAge must be at least 10080 minutes";
 const MISE_NOT_SET = "minimum_release_age is not set";
 const MISE_TOO_LOW = "minimum_release_age must be at least 7d";
+const MISE_INVALID = "mise is not valid";
 const OVERLAY_NAME = /^config\.[A-Za-z0-9_-]+\.toml$/;
 
 export type MiseText = { readonly path: string; readonly text: string };
@@ -27,7 +22,10 @@ type PnpmAge =
   | { readonly kind: "missing" }
   | { readonly kind: "set"; readonly line: number; readonly minutes: number | undefined };
 
-type MiseSetting = { readonly line: number; readonly value: string | undefined };
+type MiseSetting =
+  | { readonly kind: "missing" }
+  | { readonly kind: "invalid" }
+  | { readonly kind: "set"; readonly line: number; readonly value: string | undefined };
 
 export function judgePnpmWorkspace(relativePath: string, text: string): readonly Finding[] {
   const age = readPnpmAge(text);
@@ -43,13 +41,13 @@ export function judgeMiseFiles(files: readonly MiseText[]): readonly Finding[] {
   const parsed = files.map((file) => {
     const place = misePlace(file.path);
     const setting = readMiseSetting(file.text);
-    if (place.kind === "base" && setting !== undefined) covered.add(place.directory);
+    if (place.kind === "base" && setting.kind === "set") covered.add(place.directory);
     return { path: file.path, place, setting };
   });
   return parsed.flatMap((file) => {
     if (
       file.place.kind === "overlay" &&
-      file.setting === undefined &&
+      file.setting.kind === "missing" &&
       covered.has(file.place.directory)
     ) {
       return [];
@@ -68,11 +66,9 @@ function misePlace(relativePath: string): MisePlace {
   return { kind: "solo" };
 }
 
-function judgeMiseSetting(
-  relativePath: string,
-  setting: MiseSetting | undefined,
-): readonly Finding[] {
-  if (setting === undefined) return [finding(relativePath, 1, MISE_NOT_SET)];
+function judgeMiseSetting(relativePath: string, setting: MiseSetting): readonly Finding[] {
+  if (setting.kind === "invalid") return [finding(relativePath, 1, MISE_INVALID)];
+  if (setting.kind === "missing") return [finding(relativePath, 1, MISE_NOT_SET)];
   if (setting.value === undefined) return [finding(relativePath, setting.line, MISE_TOO_LOW)];
   const age = parseMiseAge(setting.value);
   if (age.kind === "duration" && age.milliseconds >= SEVEN_DAYS_MS) return [];
@@ -96,63 +92,24 @@ function plainMinutes(scalar: string): number | undefined {
   return Number.isFinite(minutes) ? minutes : undefined;
 }
 
-function readMiseSetting(text: string): MiseSetting | undefined {
-  let section: "root" | "settings" | "other" = "root";
-  let braceDepth = 0;
-  let multiline: '"' | "'" | null = null;
-  let seen: MiseSetting | undefined;
-  for (const [index, line] of text.split(/\r?\n/).entries()) {
-    const lineNo = index + 1;
-    if (multiline) {
-      if (line.includes(multiline === '"' ? '"""' : "'''")) multiline = null;
-      continue;
-    }
-    if (braceDepth > 0) {
-      braceDepth += braceDelta(line);
-      if (braceDepth < 0) braceDepth = 0;
-      continue;
-    }
-    const header = tomlHeader(line);
-    if (header !== undefined) {
-      const name = unquoteTomlKey(header.name);
-      section = header.array || name !== "settings" ? "other" : "settings";
-      continue;
-    }
-    const assignment = tomlAssignment(line);
-    if (assignment === undefined) continue;
-    const selected =
-      (section === "root" && assignment.key === "settings.minimum_release_age") ||
-      (section === "settings" && assignment.key === "minimum_release_age");
-    const opened = openMultiline(assignment.value);
-    if (opened) {
-      if (selected) seen = { line: lineNo, value: undefined };
-      multiline = opened;
-      continue;
-    }
-    if (selected) seen = { line: lineNo, value: tomlString(assignment.value) };
-    const depth = braceDelta(assignment.value);
-    if (depth > 0) braceDepth = depth;
+function readMiseSetting(text: string): MiseSetting {
+  let document: unknown;
+  try {
+    document = parseToml(text);
+  } catch {
+    return { kind: "invalid" };
   }
-  return seen;
-}
-
-function openMultiline(value: string): '"' | "'" | null {
-  const trimmed = value.trimStart();
-  if (trimmed.startsWith('"""')) return trimmed.slice(3).includes('"""') ? null : '"';
-  if (trimmed.startsWith("'''")) return trimmed.slice(3).includes("'''") ? null : "'";
-  return null;
-}
-
-function tomlString(value: string): string | undefined {
-  const trimmed = value.trim();
-  if (trimmed.startsWith('"""') || trimmed.startsWith("'''")) {
-    const quote = trimmed.slice(0, 3);
-    const end = trimmed.indexOf(quote, 3);
-    if (end === -1) return undefined;
-    return trimmed.slice(3, end).trim();
+  if (!isTomlTable(document)) return { kind: "invalid" };
+  const settings = document.settings;
+  if (!isTomlTable(settings) || !Object.hasOwn(settings, "minimum_release_age")) {
+    return { kind: "missing" };
   }
-  if (!trimmed.startsWith('"') && !trimmed.startsWith("'")) return undefined;
-  return readTomlString(trimmed)?.trim();
+  const value = settings.minimum_release_age;
+  return {
+    kind: "set",
+    line: getTomlKeyLine(text, "minimum_release_age", "[settings]"),
+    value: typeof value === "string" ? value : undefined,
+  };
 }
 
 function finding(path: string, line: number, message: string): Finding {
