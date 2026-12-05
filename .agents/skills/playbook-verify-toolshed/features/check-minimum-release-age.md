@@ -1,6 +1,6 @@
 # check-minimum-release-age
 
-`check-minimum-release-age` scans the current directory and prints each pnpm, mise, or uv release-age setting that is missing or below seven days (`10080` minutes for pnpm). When every setting passes, the command prints nothing and exits 0. `--version` prints the version. Any other argument list prints usage and does not scan.
+`check-minimum-release-age` scans the current directory and prints each pnpm, mise, or uv release-age setting that is missing or below 7 days (`10080` minutes for pnpm). When every setting passes, the command prints nothing and exits 0. `--version` prints the version. Any other argument list prints usage and does not scan.
 
 ## Sub-features
 
@@ -95,5 +95,5 @@ EOF
 
 - The command reads configuration only. It does not call a registry.
 - A directory with no `pnpm-workspace.yaml`, mise config, `pyproject.toml`, or `uv.toml` exits 0.
-- `10080` minutes is seven days, and it is the passing pnpm count. A smaller number is a finding.
-- The drive writes only `pnpm-workspace.yaml`. A mise config in that directory is judged too, and a missing `minimum_release_age` is another finding. A `pyproject.toml` or `uv.toml` in that directory is judged too. A missing `exclude-newer`, a duration below seven days, an absolute timestamp, and an `exclude-newer-package` entry are findings. `uv.lock` is not judged.
+- `10080` minutes is 7 days, and it is the passing pnpm count. A smaller number is a finding.
+- The drive writes only `pnpm-workspace.yaml`. A mise config in that directory is judged too, and a missing `minimum_release_age` is another finding. A `pyproject.toml` or `uv.toml` in that directory is judged too. A missing `exclude-newer`, a duration below 7 days, an absolute timestamp, and an `exclude-newer-package` entry are findings. `uv.lock` is not judged.

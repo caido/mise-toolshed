@@ -63,7 +63,7 @@ An absolute date or timestamp is a finding, including `2026-01-01` and `2024-06-
 
 ## Standards
 
-STD-008 is enforced for the pnpm, mise, and uv rules above. Seven days is `10080` minutes for pnpm and a duration of `604800000` milliseconds for mise and uv. Calendar months and years in a mise duration are measured from 2025-01-01, which is the anchor mise uses when it converts a span to a duration. uv rejects a year or a month instead of converting it.
+7 days is `10080` minutes for pnpm and a duration of `604800000` milliseconds for mise and uv. Calendar months and years in a mise duration are measured from 2025-01-01, which is the anchor mise uses when it converts a span to a duration. uv rejects a year or a month instead of converting it.
 
 ## Tests
 
