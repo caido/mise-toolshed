@@ -1,6 +1,6 @@
 ---
 name: playbook-verify-toolshed
-description: "Drive the mise-toolshed command-line tools from a scratch directory. Use when verifying check-exact-versions, check-lockfiles, check-minimum-release-age, get-skills, or stage-release.sh from a checkout."
+description: "Drive the mise-toolshed command-line tools from a scratch directory. Use when verifying check-exact-versions, check-lockfiles, check-minimum-release-age, or stage-release.sh from a checkout."
 ---
 
 # playbook-verify-toolshed
@@ -27,7 +27,7 @@ That task uses the toolchain pinned in `.mise/config.toml`. The build is ready w
 sh .agents/skills/playbook-verify-toolshed/session.sh doctor
 ```
 
-Doctor reads the checkout. It exits non-zero when a bundle, `bin/get-skills`, `scripts/stage-release.sh`, `git`, `sha256sum`, `node`, or `tmux` is missing. Each bundle's `--version` prints one version line on stdout and exits 0. Doctor does not clone, fetch, or write a scratch directory.
+Doctor reads the checkout. It exits non-zero when a bundle, `scripts/stage-release.sh`, `git`, `sha256sum`, `node`, or `tmux` is missing. Each bundle's `--version` prints one version line on stdout and exits 0. Doctor does not clone, fetch, or write a scratch directory.
 
 When doctor exits non-zero, a checkout file named above is missing, `git`, `sha256sum`, `node`, or `tmux` is absent from `PATH`, or a bundle's `--version` exited non-zero. Restore the missing file or tool, or repair the bundle whose `--version` failed, then run doctor again before the next drive.
 

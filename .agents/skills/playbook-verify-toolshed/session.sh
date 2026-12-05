@@ -9,7 +9,6 @@ doctor() {
 	test -f "$root/packages/check-exact-versions/dist/check-exact-versions.mjs"
 	test -f "$root/packages/check-lockfiles/dist/check-lockfiles.mjs"
 	test -f "$root/packages/check-minimum-release-age/dist/check-minimum-release-age.mjs"
-	test -f "$root/bin/get-skills"
 	test -f "$root/scripts/stage-release.sh"
 	command -v git >/dev/null
 	command -v sha256sum >/dev/null
@@ -38,8 +37,6 @@ setup_drive() {
 	export GIT_COMMITTER_EMAIL=toolshed@example.com
 	export GIT_TERMINAL_PROMPT=0
 	export HOME="$scratch/home"
-	export AI_OPS_SKILLS_CACHE="$scratch/cache"
-	unset AI_OPS_SKILLS_REF
 	: >"$GIT_CONFIG_GLOBAL"
 	mkdir -p "$HOME"
 	export REPO="$root"
