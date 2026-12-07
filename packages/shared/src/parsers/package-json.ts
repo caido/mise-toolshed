@@ -1,12 +1,12 @@
-import { jsonKeyLines } from "./json-key-lines.js";
-import { installSites } from "./shell-commands.js";
-import type { ParsedFile, PinSite } from "./types.js";
-import { unreadable } from "./unreadable-file.js";
+import { jsonKeyLines, parseJson } from "./json.js";
+import { installSites } from "../shell-commands.js";
+import type { ParsedFile, PinSite } from "../types.js";
+import { unreadable } from "../unreadable-file.js";
 
 export function parsePackageJson(relativePath: string, text: string): ParsedFile {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    parsed = parseJson(text);
   } catch {
     return unreadable(relativePath, "package-json");
   }
