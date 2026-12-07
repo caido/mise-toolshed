@@ -117,4 +117,4 @@ Workflow images do not accept `scratch` or a Dockerfile stage name. `uses: docke
 
 ## Tests
 
-`mise run test` builds the package and runs `vitest run`. Scan cases live in `test/cases/`. Each file is a JSON array, and the test reads those files in filename order. Each case receives a `fixtureDir` from the Vitest context, writes its `files` there, and runs the built command. A case with `pending` is a Vitest todo for behavior that is not implemented yet. Its name starts with `pending`. The todo is reported and does not fail the run. Removing `pending` runs the case.
+`mise run test` builds the package and runs `vitest run`. Scan cases live in `test/cases/`. Each case receives a `fixtureDir` from the Vitest context, writes its `files` there, and runs the built command. A case with `pending` is a Vitest todo for behavior that is not implemented yet. Its name starts with `pending`. The todo is reported and does not fail the run. Removing `pending` runs the case.

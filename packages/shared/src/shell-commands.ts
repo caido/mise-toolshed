@@ -1,8 +1,6 @@
 import type { EnvPair, InstallSite } from "./types.js";
 import { shellTokens } from "./shell-tokens.js";
 
-export { shellTokens };
-
 type ShellGap = "seq" | "and" | "or" | "pipe" | "bg";
 
 export function installSites(

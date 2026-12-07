@@ -7,8 +7,6 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import esbuild from "esbuild";
 import { BuildPackageError, compilerArgs, parseCompilerOptions } from "./compiler-args.mjs";
 
-export { compilerArgs };
-
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const namePattern = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const versionPattern =
