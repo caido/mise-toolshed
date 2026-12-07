@@ -1,3 +1,4 @@
+import { parseString } from "../../shared/src/parse-unknown.js";
 import { getTomlKeyLine, isTomlTable, parseToml } from "../../shared/src/parsers/toml.js";
 import { parseYamlKey, yamlScalar } from "../../shared/src/yaml-scan.js";
 import type { Finding } from "../../shared/src/types.js";
@@ -108,7 +109,7 @@ function readMiseSetting(text: string): MiseSetting {
   return {
     kind: "set",
     line: getTomlKeyLine(text, "minimum_release_age", "[settings]"),
-    value: typeof value === "string" ? value : undefined,
+    value: parseString(value),
   };
 }
 

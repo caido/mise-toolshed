@@ -13,6 +13,17 @@ test("parseToml reads a string, a nested table, and a boolean", () => {
   assert.equal(isTomlTable(uv) && uv["dry-run"], false);
 });
 
+test("isTomlTable rejects a list, a date, and a scalar", () => {
+  const dated = parseToml("when = 2024-01-01\n");
+  const listed = parseToml("items = [1, 2]\n");
+  assert.equal(isTomlTable(dated), true);
+  assert.equal(isTomlTable(dated) && isTomlTable(dated.when), false);
+  assert.equal(isTomlTable(listed) && isTomlTable(listed.items), false);
+  assert.equal(isTomlTable(null), false);
+  assert.equal(isTomlTable("node"), false);
+  assert.equal(isTomlTable(1), false);
+});
+
 test("parseToml throws when the TOML is invalid", () => {
   assert.throws(() => parseToml("[settings\n"));
 });

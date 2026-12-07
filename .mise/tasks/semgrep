@@ -1,0 +1,16 @@
+#!/bin/sh
+#MISE description="Report a runtime typeof check under packages/"
+set -eu
+
+root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)
+target=${1:-"$root/packages"}
+case $target in
+/*) ;;
+*) target="$root/$target" ;;
+esac
+
+project="$root/.mise/semgrep"
+export UV_PROJECT_ENVIRONMENT="${XDG_CACHE_HOME:-$HOME/.cache}/mise-toolshed/semgrep"
+cd "$root"
+uv sync --project "$project" --frozen --no-install-project
+uv run --project "$project" --no-sync semgrep scan --metrics=off --error --config "$root/semgrep/no-runtime-typeof.yaml" "$target"

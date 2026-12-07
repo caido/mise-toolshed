@@ -1,13 +1,12 @@
 import { parse } from "smol-toml";
+import { parseRecord } from "../parse-unknown.js";
 
 export function parseToml(text: string): unknown {
   return parse(text);
 }
 
 export function isTomlTable(value: unknown): value is Record<string, unknown> {
-  return (
-    typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Date)
-  );
+  return parseRecord(value) !== undefined;
 }
 
 export function getTomlKeyLine(text: string, key: string, header?: string): number {

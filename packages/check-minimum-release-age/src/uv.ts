@@ -1,3 +1,4 @@
+import { parseString } from "../../shared/src/parse-unknown.js";
 import { getTomlKeyLine, isTomlTable, parseToml } from "../../shared/src/parsers/toml.js";
 import type { Finding } from "../../shared/src/types.js";
 import { parseUvAge, SEVEN_DAYS_MS } from "./duration.js";
@@ -36,8 +37,9 @@ export function judgeUvFile(
 }
 
 function isAtLeastSevenDays(value: unknown): boolean {
-  if (typeof value !== "string") return false;
-  const age = parseUvAge(value);
+  const text = parseString(value);
+  if (text === undefined) return false;
+  const age = parseUvAge(text);
   return age.kind === "duration" && age.milliseconds >= SEVEN_DAYS_MS;
 }
 

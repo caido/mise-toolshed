@@ -1,3 +1,4 @@
+import { parseStringList } from "./parse-unknown.js";
 import { installSites, shellTokens } from "./shell-commands.js";
 import type { ParsedFile, PinSite } from "./types.js";
 
@@ -54,10 +55,9 @@ function fromImage(args: string): { reference: string; stage?: string } | undefi
 
 function execForm(text: string): string | undefined {
   try {
-    const parsed: unknown = JSON.parse(text);
-    if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === "string"))
-      return undefined;
-    return parsed.join(" ");
+    const items = parseStringList(JSON.parse(text));
+    if (items === undefined) return undefined;
+    return items.join(" ");
   } catch {
     return undefined;
   }

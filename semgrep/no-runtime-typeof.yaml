@@ -1,0 +1,6 @@
+rules:
+  - id: no-runtime-typeof
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: A runtime typeof check is banned. Parse the value with zod.
+    pattern: typeof $X

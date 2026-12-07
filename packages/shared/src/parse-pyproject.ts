@@ -1,3 +1,4 @@
+import { parseString } from "./parse-unknown.js";
 import { getTomlKeyLine, isTomlTable, parseToml } from "./parsers/toml.js";
 import type { DependencySite, ParsedFile, PinSite } from "./types.js";
 import { unreadable } from "./unreadable-file.js";
@@ -76,8 +77,9 @@ function pushGroup(
   if (!Array.isArray(value)) return false;
   const line = getTomlKeyLine(text, key, header);
   for (const spec of value) {
-    if (typeof spec !== "string") return false;
-    sites.push(pythonSite(relativePath, line, spec));
+    const specText = parseString(spec);
+    if (specText === undefined) return false;
+    sites.push(pythonSite(relativePath, line, specText));
   }
   return true;
 }

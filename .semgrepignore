@@ -1,0 +1,2 @@
+# This file replaces Semgrep's default ignores, which skip tests.
+# node_modules and dist stay out through .gitignore.
