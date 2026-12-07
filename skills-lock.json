@@ -1,47 +1,54 @@
 {
   "version": 1,
   "skills": {
-    "code-review": {
+    "best-practices-function-naming": {
       "source": "caido/ai-ops",
-      "ref": "a420dd187be1b9dbc3246fe9dcfa4ba85e3e9cab",
+      "ref": "84e5fba5bf85e173f6b50c90f61e5f76ed692c5a",
       "sourceType": "github",
-      "skillPath": "skills/code-review/SKILL.md",
-      "computedHash": "a3630b97e5be1d02329bb2094aa325da38ebcb385cb2e344ab6cc60da58dbfd6"
-    },
-    "codebase-design": {
-      "source": "caido/ai-ops",
-      "ref": "a420dd187be1b9dbc3246fe9dcfa4ba85e3e9cab",
-      "sourceType": "github",
-      "skillPath": "skills/codebase-design/SKILL.md",
-      "computedHash": "b2888e4f4e8c0af3bfd557575a64b905c44e6248c3101d72077816882b3a92b9"
-    },
-    "domain-modeling": {
-      "source": "caido/ai-ops",
-      "ref": "a420dd187be1b9dbc3246fe9dcfa4ba85e3e9cab",
-      "sourceType": "github",
-      "skillPath": "skills/domain-modeling/SKILL.md",
-      "computedHash": "b3eb40152b81f0c98fd2095a023c019452dbdce56f7540cc67fece2972db8369"
+      "skillPath": "skills/best-practices/best-practices-function-naming/SKILL.md",
+      "computedHash": "67014b6d29498ab6f4443039e5ae001dfd5192080f998bd9af857ee3e6794a6d"
     },
     "grill-with-docs": {
       "source": "caido/ai-ops",
-      "ref": "a420dd187be1b9dbc3246fe9dcfa4ba85e3e9cab",
+      "ref": "84e5fba5bf85e173f6b50c90f61e5f76ed692c5a",
       "sourceType": "github",
-      "skillPath": "skills/grill-with-docs/SKILL.md",
-      "computedHash": "d98363801497b753fedeb9df0576cea6f3196875c2f0295a31896289b47947ca"
+      "skillPath": "skills/commands/grill-with-docs/SKILL.md",
+      "computedHash": "3836b3f815820c27ed5838d492d410b8a6171ed7df5aacafcb75ba7be4470ce4"
     },
-    "grilling": {
+    "playbook-code-review": {
       "source": "caido/ai-ops",
-      "ref": "a420dd187be1b9dbc3246fe9dcfa4ba85e3e9cab",
+      "ref": "84e5fba5bf85e173f6b50c90f61e5f76ed692c5a",
       "sourceType": "github",
-      "skillPath": "skills/grilling/SKILL.md",
-      "computedHash": "4dd886b0196bf43729d954ae326016f2bd9f5f79d892500b407c33a753362f14"
+      "skillPath": "skills/playbooks/playbook-code-review/SKILL.md",
+      "computedHash": "f121b3c57551be212a5fe09597b97602045a3cf11fd6f43e733f97839e76e861"
     },
-    "tdd": {
+    "principle-deep-modules": {
       "source": "caido/ai-ops",
-      "ref": "a420dd187be1b9dbc3246fe9dcfa4ba85e3e9cab",
+      "ref": "84e5fba5bf85e173f6b50c90f61e5f76ed692c5a",
       "sourceType": "github",
-      "skillPath": "skills/tdd/SKILL.md",
-      "computedHash": "9ce12c4a1e209e557fcf9d02086ade3d7ffdb976186018fc1b063b4164246004"
+      "skillPath": "skills/principles/principle-deep-modules/SKILL.md",
+      "computedHash": "357f12e4e11c1e380158e50e4645c68d102e74173366b0b5ad9df87a9977f3b0"
+    },
+    "principle-domain-modeling": {
+      "source": "caido/ai-ops",
+      "ref": "84e5fba5bf85e173f6b50c90f61e5f76ed692c5a",
+      "sourceType": "github",
+      "skillPath": "skills/principles/principle-domain-modeling/SKILL.md",
+      "computedHash": "03b24af74e21079b7403c8339b6243b8ea7cfdc46147f1c84f779769d64ac837"
+    },
+    "principle-grilling": {
+      "source": "caido/ai-ops",
+      "ref": "84e5fba5bf85e173f6b50c90f61e5f76ed692c5a",
+      "sourceType": "github",
+      "skillPath": "skills/principles/principle-grilling/SKILL.md",
+      "computedHash": "3c316f5cca32699e249e2e10b89a85b3ade49e9b25ce284d02305dab3150a90c"
+    },
+    "principle-tdd": {
+      "source": "caido/ai-ops",
+      "ref": "84e5fba5bf85e173f6b50c90f61e5f76ed692c5a",
+      "sourceType": "github",
+      "skillPath": "skills/principles/principle-tdd/SKILL.md",
+      "computedHash": "c6315954dcf775727af688cbe3c17bfd0a4dd902895352fd022cb7acc663fd21"
     }
   }
 }
