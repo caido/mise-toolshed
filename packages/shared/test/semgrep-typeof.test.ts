@@ -7,56 +7,63 @@ import { repoRoot, run } from "../../../test/run.ts";
 
 const semgrepTask = path.join(repoRoot, ".mise/tasks/semgrep");
 
+// One semgrep process on a busy CI runner can outlast vitest's 5s default.
+// spawnSync blocks the event loop, so the default timer fires only after the scan returns.
+const semgrepScanTimeoutMs = 30_000;
+
 function scan(dir: string | undefined) {
   const args = dir === undefined ? [semgrepTask] : [semgrepTask, dir];
   return run("sh", args, { cwd: repoRoot, env: process.env });
 }
 
-test("semgrep allows a type-level typeof and rejects a runtime typeof check", async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), "semgrep-typeof-"));
-  const file = path.join(dir, "sample.ts");
-  await writeFile(
-    file,
-    [
-      "export const marker = 1;",
-      "export type Marker = typeof marker;",
-      "export function takes(value: typeof marker): typeof marker {",
-      "  return value;",
-      "}",
-      "export const list: (typeof marker)[] = [marker];",
-      "export const same = marker as typeof marker;",
-      "export const box = { a: 1 };",
-      "export type Key = keyof typeof box;",
-      'export const text = "typeof value";',
-      "",
-    ].join("\n"),
-  );
-  const allowed = scan(dir);
-  assert.equal(allowed.status, 0, `${allowed.stdout}${allowed.stderr}`);
+test(
+  "semgrep allows a type-level typeof and rejects a runtime typeof check",
+  async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "semgrep-typeof-"));
+    await writeFile(
+      path.join(dir, "type-level.ts"),
+      [
+        "export const marker = 1;",
+        "export type Marker = typeof marker;",
+        "export function takes(value: typeof marker): typeof marker {",
+        "  return value;",
+        "}",
+        "export const list: (typeof marker)[] = [marker];",
+        "export const same = marker as typeof marker;",
+        "export const box = { a: 1 };",
+        "export type Key = keyof typeof box;",
+        'export const text = "typeof value";',
+        "",
+      ].join("\n"),
+    );
+    await writeFile(
+      path.join(dir, "runtime.ts"),
+      [
+        "export const kind = typeof 1;",
+        "export function isString(value: unknown): boolean {",
+        '  return typeof value === "string";',
+        "}",
+        "",
+      ].join("\n"),
+    );
+    await writeFile(path.join(dir, "runtime.mjs"), "export const kind = typeof 1;\n");
 
-  await writeFile(
-    file,
-    [
-      "export const kind = typeof 1;",
-      "export function isString(value: unknown): boolean {",
-      '  return typeof value === "string";',
-      "}",
-      "",
-    ].join("\n"),
-  );
-  const banned = scan(dir);
-  assert.notEqual(banned.status, 0, banned.stdout);
-  assert.equal(banned.stdout.includes("no-runtime-typeof"), true, banned.stdout);
-  assert.equal(banned.stdout.includes("sample.ts"), true, banned.stdout);
+    const banned = scan(dir);
+    const output = `${banned.stdout}${banned.stderr}`;
+    assert.notEqual(banned.status, 0, output);
+    assert.equal(output.includes("no-runtime-typeof"), true, output);
+    assert.equal(output.includes("runtime.ts"), true, output);
+    assert.equal(output.includes("runtime.mjs"), true, output);
+    assert.equal(output.includes("type-level.ts"), false, output);
+  },
+  semgrepScanTimeoutMs,
+);
 
-  const scripts = await mkdtemp(path.join(tmpdir(), "semgrep-typeof-mjs-"));
-  await writeFile(path.join(scripts, "sample.mjs"), "export const kind = typeof 1;\n");
-  const script = scan(scripts);
-  assert.notEqual(script.status, 0, script.stdout);
-  assert.equal(script.stdout.includes("sample.mjs"), true, script.stdout);
-});
-
-test("semgrep reports no runtime typeof check under packages", () => {
-  const result = scan(undefined);
-  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
-});
+test(
+  "semgrep reports no runtime typeof check under packages",
+  () => {
+    const result = scan(undefined);
+    assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  },
+  semgrepScanTimeoutMs,
+);
