@@ -1,9 +1,16 @@
 import { spawnSync } from "node:child_process";
 import { lstatSync, readFileSync, readlinkSync } from "node:fs";
 import path from "node:path";
-import { buildFindings, type LineFinding, type TrackedBody } from "./findings.js";
+import {
+  buildFileFindings,
+  toSortedFindings,
+  type LineFinding,
+  type TrackedBody,
+} from "./findings.js";
 import type { LineLimit } from "./parse-argv.js";
 import { isSkippedPath } from "./skip-path.js";
+
+const GIT_LS_FILES_MAX_BUFFER = 64 * 1024 * 1024;
 
 export type TrackedFindings =
   | { readonly kind: "findings"; readonly findings: readonly LineFinding[] }
@@ -12,14 +19,14 @@ export type TrackedFindings =
 export function getTrackedFindings(cwd: string, limit: LineLimit): TrackedFindings {
   const listed = getTrackedPaths(cwd);
   if (listed.kind === "error") return listed;
-  const files: TrackedBody[] = [];
+  const findings: LineFinding[] = [];
   for (const relativePath of listed.paths) {
     if (isSkippedPath(relativePath)) continue;
     const body = getTrackedBody({ cwd, relativePath });
     if (body === undefined) continue;
-    files.push(body);
+    findings.push(...buildFileFindings(body, limit));
   }
-  return { kind: "findings", findings: buildFindings(files, limit) };
+  return { kind: "findings", findings: toSortedFindings(findings) };
 }
 
 function getTrackedPaths(
@@ -27,7 +34,10 @@ function getTrackedPaths(
 ):
   | { readonly kind: "paths"; readonly paths: readonly string[] }
   | { readonly kind: "error"; readonly message: string } {
-  const result = spawnSync("git", ["-C", cwd, "ls-files", "-z"], { encoding: "buffer" });
+  const result = spawnSync("git", ["-C", cwd, "ls-files", "-z"], {
+    encoding: "buffer",
+    maxBuffer: GIT_LS_FILES_MAX_BUFFER,
+  });
   if (result.error !== undefined) return { kind: "error", message: "git ls-files failed" };
   if (result.status !== 0) {
     const stderr = result.stderr?.toString("utf8") ?? "";

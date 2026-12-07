@@ -31,7 +31,7 @@ function isGeneratedPath(basename: string, directories: readonly string[]): bool
 }
 
 function isTestFile(basename: string): boolean {
-  return /\.(?:test|spec)\.[^.]+$/i.test(basename);
+  return /\.(?:test|spec)\..+$/i.test(basename);
 }
 
 function isSnapshotPath(basename: string, directories: readonly string[]): boolean {

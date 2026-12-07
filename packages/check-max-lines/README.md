@@ -32,7 +32,7 @@ A tracked path is not counted when it is a lockfile, a generated file, a test fi
 
 - A lockfile basename ends with `.lock`, `.lockb`, or `.lockfile`, or matches `*-lock.json`, `*-lock.yaml`, `*-lock.yml`, `*-lock.toml`, `*.lock.json`, `*.lock.yaml`, `*.lock.yml`, or `*.lock.toml`. `go.sum`, `npm-shrinkwrap.json`, and `Package.resolved` are lockfiles. Comparison is case-insensitive. `lock.ts` and `clock.ts` are not lockfiles.
 - A generated file sits in a directory named `generated`, `__generated__`, or `dist`, or its basename contains `.generated.` or ends with `.gen.ts`, `.gen.tsx`, `.gen.js`, `.gen.mjs`, `.gen.cjs`, `.min.js`, `.min.css`, `.pb.go`, `.pb.ts`, or `_pb2.py`. `generated.ts` is not a generated file.
-- A test file basename matches `*.test.*` or `*.spec.*`, such as `foo.test.ts` and `foo.spec.ts`. `test/cases.json` is not a test file.
+- A test file basename matches `*.test.*` or `*.spec.*`, such as `foo.test.ts`, `foo.spec.ts`, `foo.test.d.ts`, and `foo.spec.d.ts`. `test/cases.json` is not a test file.
 - A snapshot basename ends with `.snap`, or the file is under `__snapshots__` or a directory whose name ends with `-snapshots`.
 
 ## Tests

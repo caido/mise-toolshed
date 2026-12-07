@@ -11,25 +11,29 @@ export type TrackedBody =
   | { readonly kind: "bytes"; readonly path: string; readonly bytes: Uint8Array }
   | { readonly kind: "unreadable"; readonly path: string };
 
-export function buildFindings(
-  files: readonly TrackedBody[],
-  limit: LineLimit,
-): readonly LineFinding[] {
-  const findings: LineFinding[] = [];
-  for (const file of files) {
-    if (file.kind === "unreadable") {
-      findings.push({ path: file.path, line: 1, message: "tracked path is unreadable" });
-      continue;
+export function buildFileFindings(file: TrackedBody, limit: LineLimit): readonly LineFinding[] {
+  switch (file.kind) {
+    case "unreadable":
+      return [{ path: file.path, line: 1, message: "tracked path is unreadable" }];
+    case "bytes": {
+      const count = getLineCount(file.bytes);
+      if (count <= limit) return [];
+      return [
+        {
+          path: file.path,
+          line: limit + 1,
+          message: `${count} lines exceed limit ${limit}`,
+        },
+      ];
     }
-    const count = getLineCount(file.bytes);
-    if (count > limit) {
-      findings.push({
-        path: file.path,
-        line: limit + 1,
-        message: `${count} lines exceed limit ${limit}`,
-      });
+    default: {
+      const unreachable: never = file;
+      return unreachable;
     }
   }
+}
+
+export function toSortedFindings(findings: readonly LineFinding[]): readonly LineFinding[] {
   return findings.toSorted(compareFindings);
 }
 
