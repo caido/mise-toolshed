@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "vitest";
-import { registerFixtures } from "../../shared/test-support/register-fixtures.mjs";
+import { getCases, registerFixtures } from "../../shared/test-support/register-fixtures.mjs";
 
 const canDenyRead = process.platform !== "win32" && process.getuid?.() !== 0;
 
@@ -15,7 +15,7 @@ const packageRoot = path.resolve(here, "..");
 const repoRoot = path.resolve(packageRoot, "../..");
 const pkg = JSON.parse(readFileSync(path.join(packageRoot, "package.json"), "utf8"));
 const bundle = path.join(packageRoot, "dist", `${pkg.name}.mjs`);
-const cases = JSON.parse(readFileSync(path.join(here, "cases.json"), "utf8"));
+const cases = getCases(path.join(here, "cases"));
 
 registerFixtures([bundle], cases);
 

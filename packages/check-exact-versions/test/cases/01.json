@@ -1,0 +1,238 @@
+[
+  {
+    "name": "pass: empty directory prints nothing",
+    "files": {},
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: npm ranges are rejected in every dependency section",
+    "files": {
+      "dependencies/0/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"^1.0.0\"\n  }\n}\n",
+      "dependencies/1/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"~1.0.0\"\n  }\n}\n",
+      "dependencies/2/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \">1.0.0\"\n  }\n}\n",
+      "dependencies/3/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"<1.0.0\"\n  }\n}\n",
+      "dependencies/4/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \">=1\"\n  }\n}\n",
+      "dependencies/5/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"<=1\"\n  }\n}\n",
+      "dependencies/6/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"*\"\n  }\n}\n",
+      "dependencies/7/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"latest\"\n  }\n}\n",
+      "dependencies/8/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"1.x\"\n  }\n}\n",
+      "dependencies/9/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"1.2\"\n  }\n}\n",
+      "dependencies/10/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"abc\"\n  }\n}\n",
+      "dependencies/11/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"^1.2.3\"\n  }\n}\n",
+      "devDependencies/0/package.json": "{\n  \"devDependencies\": {\n    \"left-pad\": \"^1.0.0\"\n  }\n}\n",
+      "devDependencies/1/package.json": "{\n  \"devDependencies\": {\n    \"left-pad\": \"~1.0.0\"\n  }\n}\n",
+      "devDependencies/2/package.json": "{\n  \"devDependencies\": {\n    \"left-pad\": \">1.0.0\"\n  }\n}\n",
+      "devDependencies/3/package.json": "{\n  \"devDependencies\": {\n    \"left-pad\": \"<1.0.0\"\n  }\n}\n",
+      "devDependencies/4/package.json": "{\n  \"devDependencies\": {\n    \"left-pad\": \">=1\"\n  }\n}\n",
+      "devDependencies/5/package.json": "{\n  \"devDependencies\": {\n    \"left-pad\": \"<=1\"\n  }\n}\n",
+      "devDependencies/6/package.json": "{\n  \"devDependencies\": {\n    \"left-pad\": \"*\"\n  }\n}\n",
+      "devDependencies/7/package.json": "{\n  \"devDependencies\": {\n    \"left-pad\": \"latest\"\n  }\n}\n",
+      "devDependencies/8/package.json": "{\n  \"devDependencies\": {\n    \"left-pad\": \"1.x\"\n  }\n}\n",
+      "devDependencies/9/package.json": "{\n  \"devDependencies\": {\n    \"left-pad\": \"1.2\"\n  }\n}\n",
+      "devDependencies/10/package.json": "{\n  \"devDependencies\": {\n    \"left-pad\": \"abc\"\n  }\n}\n",
+      "devDependencies/11/package.json": "{\n  \"devDependencies\": {\n    \"left-pad\": \"^1.2.3\"\n  }\n}\n",
+      "optionalDependencies/0/package.json": "{\n  \"optionalDependencies\": {\n    \"left-pad\": \"^1.0.0\"\n  }\n}\n",
+      "optionalDependencies/1/package.json": "{\n  \"optionalDependencies\": {\n    \"left-pad\": \"~1.0.0\"\n  }\n}\n",
+      "optionalDependencies/2/package.json": "{\n  \"optionalDependencies\": {\n    \"left-pad\": \">1.0.0\"\n  }\n}\n",
+      "optionalDependencies/3/package.json": "{\n  \"optionalDependencies\": {\n    \"left-pad\": \"<1.0.0\"\n  }\n}\n",
+      "optionalDependencies/4/package.json": "{\n  \"optionalDependencies\": {\n    \"left-pad\": \">=1\"\n  }\n}\n",
+      "optionalDependencies/5/package.json": "{\n  \"optionalDependencies\": {\n    \"left-pad\": \"<=1\"\n  }\n}\n",
+      "optionalDependencies/6/package.json": "{\n  \"optionalDependencies\": {\n    \"left-pad\": \"*\"\n  }\n}\n",
+      "optionalDependencies/7/package.json": "{\n  \"optionalDependencies\": {\n    \"left-pad\": \"latest\"\n  }\n}\n",
+      "optionalDependencies/8/package.json": "{\n  \"optionalDependencies\": {\n    \"left-pad\": \"1.x\"\n  }\n}\n",
+      "optionalDependencies/9/package.json": "{\n  \"optionalDependencies\": {\n    \"left-pad\": \"1.2\"\n  }\n}\n",
+      "optionalDependencies/10/package.json": "{\n  \"optionalDependencies\": {\n    \"left-pad\": \"abc\"\n  }\n}\n",
+      "optionalDependencies/11/package.json": "{\n  \"optionalDependencies\": {\n    \"left-pad\": \"^1.2.3\"\n  }\n}\n"
+    },
+    "status": 1,
+    "stdout": "dependencies/0/package.json:3: dependency left-pad is not an exact version\ndependencies/1/package.json:3: dependency left-pad is not an exact version\ndependencies/10/package.json:3: dependency left-pad is not an exact version\ndependencies/11/package.json:3: dependency left-pad is not an exact version\ndependencies/2/package.json:3: dependency left-pad is not an exact version\ndependencies/3/package.json:3: dependency left-pad is not an exact version\ndependencies/4/package.json:3: dependency left-pad is not an exact version\ndependencies/5/package.json:3: dependency left-pad is not an exact version\ndependencies/6/package.json:3: dependency left-pad is not an exact version\ndependencies/7/package.json:3: dependency left-pad is not an exact version\ndependencies/8/package.json:3: dependency left-pad is not an exact version\ndependencies/9/package.json:3: dependency left-pad is not an exact version\ndevDependencies/0/package.json:3: dependency left-pad is not an exact version\ndevDependencies/1/package.json:3: dependency left-pad is not an exact version\ndevDependencies/10/package.json:3: dependency left-pad is not an exact version\ndevDependencies/11/package.json:3: dependency left-pad is not an exact version\ndevDependencies/2/package.json:3: dependency left-pad is not an exact version\ndevDependencies/3/package.json:3: dependency left-pad is not an exact version\ndevDependencies/4/package.json:3: dependency left-pad is not an exact version\ndevDependencies/5/package.json:3: dependency left-pad is not an exact version\ndevDependencies/6/package.json:3: dependency left-pad is not an exact version\ndevDependencies/7/package.json:3: dependency left-pad is not an exact version\ndevDependencies/8/package.json:3: dependency left-pad is not an exact version\ndevDependencies/9/package.json:3: dependency left-pad is not an exact version\noptionalDependencies/0/package.json:3: dependency left-pad is not an exact version\noptionalDependencies/1/package.json:3: dependency left-pad is not an exact version\noptionalDependencies/10/package.json:3: dependency left-pad is not an exact version\noptionalDependencies/11/package.json:3: dependency left-pad is not an exact version\noptionalDependencies/2/package.json:3: dependency left-pad is not an exact version\noptionalDependencies/3/package.json:3: dependency left-pad is not an exact version\noptionalDependencies/4/package.json:3: dependency left-pad is not an exact version\noptionalDependencies/5/package.json:3: dependency left-pad is not an exact version\noptionalDependencies/6/package.json:3: dependency left-pad is not an exact version\noptionalDependencies/7/package.json:3: dependency left-pad is not an exact version\noptionalDependencies/8/package.json:3: dependency left-pad is not an exact version\noptionalDependencies/9/package.json:3: dependency left-pad is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: peerDependencies are not checked",
+    "files": {
+      "package.json": "{\n  \"peerDependencies\": {\n    \"left-pad\": \"^1.0.0\"\n  }\n}\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a tarball URL is an inexact version",
+    "files": {
+      "package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"https://example.com/pkg.tgz\"\n  }\n}\n"
+    },
+    "status": 1,
+    "stdout": "package.json:3: dependency left-pad is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: exact npm specs and local protocols",
+    "files": {
+      "package.json": "{\n  \"dependencies\": {\n    \"pkg0\": \"1.2.3\",\n    \"pkg1\": \"=1.2.3\",\n    \"pkg2\": \"1.2.3-beta.1\",\n    \"pkg3\": \"1.2.3+build.5\",\n    \"pkg4\": \"workspace:*\",\n    \"pkg5\": \"workspace:^\",\n    \"pkg6\": \"file:../local\",\n    \"pkg7\": \"link:../local\",\n    \"pkg8\": \"catalog:foo\",\n    \"pkg9\": \"git+https://github.com/org/repo.git#0123456789abcdef0123456789abcdef01234567\"\n  }\n}\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an npm git pin must be 40 hex",
+    "files": {
+      "package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"git+https://github.com/org/repo.git#main\"\n  }\n}\n"
+    },
+    "status": 1,
+    "stdout": "package.json:3: dependency left-pad git pin is not 40 hex\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: git github gitlab and bitbucket specs with 40 hex",
+    "files": {
+      "package.json": "{\n  \"dependencies\": {\n    \"pkg0\": \"git:org/repo#0123456789abcdef0123456789abcdef01234567\",\n    \"pkg1\": \"github:org/repo#0123456789abcdef0123456789abcdef01234567\",\n    \"pkg2\": \"gitlab:org/repo#0123456789abcdef0123456789abcdef01234567\",\n    \"pkg3\": \"bitbucket:org/repo#0123456789abcdef0123456789abcdef01234567\"\n  }\n}\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: ssh gist npm and plain https specs are not exact versions",
+    "files": {
+      "ssh/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"ssh://git@github.com/org/repo.git#0123456789abcdef0123456789abcdef01234567\"\n  }\n}\n",
+      "gist/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"gist:abc\"\n  }\n}\n",
+      "npm/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"npm:right-pad@1.2.3\"\n  }\n}\n",
+      "https/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"https://github.com/org/repo\"\n  }\n}\n"
+    },
+    "status": 1,
+    "stdout": "gist/package.json:3: dependency left-pad is not an exact version\nhttps/package.json:3: dependency left-pad is not an exact version\nnpm/package.json:3: dependency left-pad is not an exact version\nssh/package.json:3: dependency left-pad is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a short github pin is not 40 hex",
+    "files": {
+      "package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"github:org/repo#abc\"\n  }\n}\n"
+    },
+    "status": 1,
+    "stdout": "package.json:3: dependency left-pad git pin is not 40 hex\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a non-string dependency value is skipped",
+    "files": {
+      "package.json": "{\n  \"dependencies\": {\n    \"left-pad\": 1\n  }\n}\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "pass: engines and an exact packageManager are not findings",
+    "files": {
+      "package.json": "{\n  \"engines\": { \"node\": \">=24\" },\n  \"packageManager\": \"pnpm@12.14.0\"\n}\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a missing packageManager is not a finding",
+    "files": {
+      "package.json": "{}\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: packageManager must be an exact pnpm version",
+    "files": {
+      "0/package.json": "{\n  \"packageManager\": \"pnpm@latest\"\n}\n",
+      "1/package.json": "{\n  \"packageManager\": \"yarn@1.22.22\"\n}\n",
+      "2/package.json": "{\n  \"packageManager\": \"pnpm@1.2\"\n}\n"
+    },
+    "status": 1,
+    "stdout": "0/package.json:2: packageManager is not an exact pnpm version\n1/package.json:2: packageManager is not an exact pnpm version\n2/package.json:2: packageManager is not an exact pnpm version\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a non-string packageManager is not valid",
+    "files": {
+      "package.json": "{\n  \"packageManager\": 1\n}\n"
+    },
+    "status": 1,
+    "stdout": "package.json:1: package-json is not valid\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: python exact pins markers and ignored tables",
+    "files": {
+      "apps/pyproject.toml": "[project]\nname = \"demo\"\nrequires-python = \">=3.11\"\ndependencies = [\n  \"requests==2.32.3\",\n  'requests==2.32.3 ; python_version >= \"3\"',\n  \"requests==2\",\n  \"pkg @ git+https://example.com/r.git@0123456789abcdef0123456789abcdef01234567\",\n  \"pkg @ git+https://example.com/r.git@0123456789abcdef0123456789abcdef01234567#subdirectory=pkg\",\n]\n\n[project.optional-dependencies]\ndev = [\n  \"pytest==8.2.0\",\n]\n\n[dependency-groups]\ntest = [\n  \"ruff==0.6.0\",\n]\n\n[build-system]\nrequires = [\"setuptools>=61\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[tool.poetry.dependencies]\npython = \"^3.11\"\nrequests = \">=2\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a python range is not an exact version",
+    "files": {
+      "apps/pyproject.toml": "[project]\ndependencies = [\n  \"requests>=2\",\n]\n"
+    },
+    "status": 1,
+    "stdout": "apps/pyproject.toml:2: dependency requests is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: python inequality operators are not exact",
+    "files": {
+      "pyproject.toml": "[project]\ndependencies = [\n  \"requests!=2\",\n  \"requests>=2\",\n  \"requests<=2\",\n  \"requests~=2\",\n  \"requests>2\",\n  \"requests<2\",\n]\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: dependency requests is not an exact version\npyproject.toml:2: dependency requests is not an exact version\npyproject.toml:2: dependency requests is not an exact version\npyproject.toml:2: dependency requests is not an exact version\npyproject.toml:2: dependency requests is not an exact version\npyproject.toml:2: dependency requests is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a python git revision is the text after the last @ and before #",
+    "files": {
+      "apps/pyproject.toml": "[project]\ndependencies = [\n  \"pkg @ git+https://example.com/r.git@main#subdirectory=0123456789abcdef0123456789abcdef01234567\",\n]\n"
+    },
+    "status": 1,
+    "stdout": "apps/pyproject.toml:2: dependency pkg git pin is not 40 hex\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a broken in-scope python array is one unreadable file",
+    "files": {
+      "pyproject.toml": "[project]\ndependencies = [\n  \"requests==2.32.3\",\n  \"unterminated\n]\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:1: pyproject is not valid\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a python equality pin cannot contain a wildcard",
+    "files": {
+      "pyproject.toml": "[project]\ndependencies = [\n  \"requests==2.32.*\",\n]\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: dependency requests is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a python wheel URL is not a git pin",
+    "files": {
+      "pyproject.toml": "[project]\ndependencies = [\n  \"pkg @ https://files.pythonhosted.org/packages/a/b/requests-2.32.3-py3-none-any.whl\",\n]\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: dependency pkg is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a direct python url is not an exact pin when it contains ==",
+    "files": {
+      "pyproject.toml": "[project]\ndependencies = [\n  \"pkg @ https://example.com/foo==1.2.3.whl\",\n]\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: dependency pkg is not an exact version\n",
+    "stderr": ""
+  }
+]
