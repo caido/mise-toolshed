@@ -8,6 +8,7 @@ usage_line="usage: session.sh doctor | session.sh <feature-id>"
 doctor() {
 	test -f "$root/packages/check-exact-versions/dist/check-exact-versions.mjs"
 	test -f "$root/packages/check-lockfiles/dist/check-lockfiles.mjs"
+	test -f "$root/packages/check-max-lines/dist/check-max-lines.mjs"
 	test -f "$root/packages/check-minimum-release-age/dist/check-minimum-release-age.mjs"
 	test -f "$root/scripts/stage-release.sh"
 	command -v git >/dev/null
@@ -16,6 +17,7 @@ doctor() {
 	command -v tmux >/dev/null
 	node "$root/packages/check-exact-versions/dist/check-exact-versions.mjs" --version
 	node "$root/packages/check-lockfiles/dist/check-lockfiles.mjs" --version
+	node "$root/packages/check-max-lines/dist/check-max-lines.mjs" --version
 	node "$root/packages/check-minimum-release-age/dist/check-minimum-release-age.mjs" --version
 }
 

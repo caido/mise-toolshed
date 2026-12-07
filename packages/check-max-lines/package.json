@@ -1,0 +1,13 @@
+{
+  "name": "check-max-lines",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "test": "vitest run --reporter=verbose"
+  },
+  "devDependencies": {
+    "vitest": "5.0.5"
+  }
+}

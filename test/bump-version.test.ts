@@ -123,7 +123,10 @@ await test("invalid version exits non-zero and does not write", async () => {
 await test("versioned packages match the bump and release workflow choices", () => {
   const result = run("node", [checkScript], { env: process.env });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, "check-exact-versions\ncheck-lockfiles\ncheck-minimum-release-age\n");
+  assert.equal(
+    result.stdout,
+    "check-exact-versions\ncheck-lockfiles\ncheck-max-lines\ncheck-minimum-release-age\n",
+  );
 });
 
 await test("a versioned package missing from the bump workflow choice list fails", async () => {

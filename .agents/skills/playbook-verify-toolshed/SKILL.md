@@ -1,6 +1,6 @@
 ---
 name: playbook-verify-toolshed
-description: "Drive the mise-toolshed command-line tools from a scratch directory. Use when verifying check-exact-versions, check-lockfiles, check-minimum-release-age, or stage-release.sh from a checkout."
+description: "Drive the mise-toolshed command-line tools from a scratch directory. Use when verifying check-exact-versions, check-lockfiles, check-max-lines, check-minimum-release-age, or stage-release.sh from a checkout."
 ---
 
 # playbook-verify-toolshed
@@ -15,6 +15,7 @@ That task uses the toolchain pinned in `.mise/config.toml`. The build is ready w
 
 - `packages/check-exact-versions/dist/check-exact-versions.mjs`
 - `packages/check-lockfiles/dist/check-lockfiles.mjs`
+- `packages/check-max-lines/dist/check-max-lines.mjs`
 - `packages/check-minimum-release-age/dist/check-minimum-release-age.mjs`
 
 `session.sh` starts one detached tmux session per drive. The session name is `playbook-verify-toolshed-` plus the feature file name without `.md`. Before that session runs the feature commands, `session.sh` writes the name to a file in `.agents/skills/playbook-verify-toolshed/evidence/` whose name is the feature file name with `.session` instead of `.md`, and prints a line that starts with `session`. Record that name. The session process owns `HOME` and the git identity for the drive. The parent shell keeps its own. The inner EXIT trap deletes only that drive's scratch directory.

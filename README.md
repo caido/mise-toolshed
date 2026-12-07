@@ -32,11 +32,13 @@ A `mirror` option on the tool replaces the GitHub URLs. The mirror serves `<mirr
 
 What `check-exact-versions` flags is in [packages/check-exact-versions/README.md](packages/check-exact-versions/README.md). What `check-lockfiles` flags is in [packages/check-lockfiles/README.md](packages/check-lockfiles/README.md). What `check-minimum-release-age` flags is in [packages/check-minimum-release-age/README.md](packages/check-minimum-release-age/README.md). `packages/shared` is private and is not released.
 
+`check-max-lines` is a workspace package the Release workflow publishes. `lib/released_tool.lua` does not list it, so `mise install` refuses it. What it flags is in [packages/check-max-lines/README.md](packages/check-max-lines/README.md).
+
 ## Publish a release
 
 Bump the package version, merge that change, then publish from the Release workflow.
 
-On the default branch, dispatch Bump version. Choose `tool` from `check-exact-versions`, `check-lockfiles`, or `check-minimum-release-age`, and choose `part` of `major`, `minor`, or `patch`. The workflow reads `version` from `packages/<tool>/package.json`, writes the next version, and pushes branch `bump/<tool>-v<version>`.
+On the default branch, dispatch Bump version. Choose `tool` from `check-exact-versions`, `check-lockfiles`, `check-max-lines`, or `check-minimum-release-age`, and choose `part` of `major`, `minor`, or `patch`. The workflow reads `version` from `packages/<tool>/package.json`, writes the next version, and pushes branch `bump/<tool>-v<version>`.
 
 ```bash
 gh workflow run bump-version.yml --ref main -f tool=check-exact-versions -f part=patch
@@ -101,10 +103,10 @@ Plugin files are at the repository root. Workspace packages are under `packages/
 - `hooks/` has the mise backend entry points `backend_install.lua`, `backend_list_versions.lua`, `backend_list_tools.lua`, and `backend_exec_env.lua`.
 - `lib/released_tool.lua` lists and installs released tools from checksummed GitHub releases.
 - `packages/shared` is private scanner code. It has no build and it is not released.
-- `packages/check-exact-versions`, `packages/check-lockfiles`, and `packages/check-minimum-release-age` are private CLIs. What `check-exact-versions` checks is in [packages/check-exact-versions/README.md](packages/check-exact-versions/README.md). What `check-minimum-release-age` checks is in [packages/check-minimum-release-age/README.md](packages/check-minimum-release-age/README.md).
+- `packages/check-exact-versions`, `packages/check-lockfiles`, `packages/check-max-lines`, and `packages/check-minimum-release-age` are private CLIs. What `check-exact-versions` checks is in [packages/check-exact-versions/README.md](packages/check-exact-versions/README.md). What `check-max-lines` checks is in [packages/check-max-lines/README.md](packages/check-max-lines/README.md). What `check-minimum-release-age` checks is in [packages/check-minimum-release-age/README.md](packages/check-minimum-release-age/README.md).
 - `scripts/build-package.mjs` bundles a package.
 - `test/fixtures/released-tools` pins every released tool. `test/released-fixture.test.mjs` fails when one is missing or the fixture is derived from the released list.
 - `test/plugin` has one mise scenario per file. The Test plugin job runs each file on Windows, macOS, and Linux.
 - `test/release-plan.test.ts` and `test/released-tool.test.ts` cover release planning and checksummed installs.
-- `test/stage-release.test.ts` drives `scripts/stage-release.sh`, and `.agents/skills/playbook-verify-toolshed/SKILL.md` drives check-exact-versions, check-lockfiles, check-minimum-release-age, and that script.
+- `test/stage-release.test.ts` drives `scripts/stage-release.sh`, and `.agents/skills/playbook-verify-toolshed/SKILL.md` drives check-exact-versions, check-lockfiles, check-max-lines, check-minimum-release-age, and that script.
 - `test/bump-version.test.ts` drives the version bump, the branch push, and the workflow tool list.

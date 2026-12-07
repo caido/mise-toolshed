@@ -1,0 +1,60 @@
+import { spawnSync } from "node:child_process";
+import { lstatSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { buildFindings, type LineFinding, type TrackedBody } from "./findings.js";
+import type { LineLimit } from "./parse-argv.js";
+import { isSkippedPath } from "./skip-path.js";
+
+export type TrackedFindings =
+  | { readonly kind: "findings"; readonly findings: readonly LineFinding[] }
+  | { readonly kind: "error"; readonly message: string };
+
+export function getTrackedFindings(cwd: string, limit: LineLimit): TrackedFindings {
+  const listed = getTrackedPaths(cwd);
+  if (listed.kind === "error") return listed;
+  const files: TrackedBody[] = [];
+  for (const relativePath of listed.paths) {
+    if (isSkippedPath(relativePath)) continue;
+    const body = readTracked(cwd, relativePath);
+    if (body === undefined) continue;
+    files.push(body);
+  }
+  return { kind: "findings", findings: buildFindings(files, limit) };
+}
+
+function getTrackedPaths(
+  cwd: string,
+):
+  | { readonly kind: "paths"; readonly paths: readonly string[] }
+  | { readonly kind: "error"; readonly message: string } {
+  const result = spawnSync("git", ["-C", cwd, "ls-files", "-z"], { encoding: "buffer" });
+  if (result.error !== undefined) return { kind: "error", message: "git ls-files failed" };
+  if (result.status !== 0) {
+    const stderr = result.stderr?.toString("utf8") ?? "";
+    if (stderr.includes("not a git repository"))
+      return { kind: "error", message: "not a git repository" };
+    return { kind: "error", message: "git ls-files failed" };
+  }
+  const paths = (result.stdout?.toString("utf8") ?? "")
+    .split("\0")
+    .filter((relativePath) => relativePath.length > 0);
+  return { kind: "paths", paths };
+}
+
+function readTracked(cwd: string, relativePath: string): TrackedBody | undefined {
+  const full = path.join(cwd, relativePath);
+  try {
+    const listed = lstatSync(full);
+    if (listed.isSymbolicLink()) {
+      if (statSync(full).isDirectory()) return undefined;
+    } else if (listed.isDirectory()) {
+      return undefined;
+    }
+    if (!listed.isSymbolicLink() && !listed.isFile()) {
+      return { kind: "unreadable", path: relativePath };
+    }
+    return { kind: "bytes", path: relativePath, bytes: readFileSync(full) };
+  } catch {
+    return { kind: "unreadable", path: relativePath };
+  }
+}
