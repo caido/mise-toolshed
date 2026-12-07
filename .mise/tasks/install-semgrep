@@ -3,6 +3,7 @@
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)
-export UV_PROJECT_ENVIRONMENT="${XDG_CACHE_HOME:-$HOME/.cache}/mise-toolshed/semgrep"
+# shellcheck disable=SC1091
+. "$root/.mise/semgrep/env.sh"
 cd "$root"
-uv sync --project "$root/.mise/semgrep" --frozen --no-install-project
+uv sync --project "$semgrep_project" --frozen --no-install-project

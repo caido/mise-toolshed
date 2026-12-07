@@ -4,13 +4,13 @@
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)
+# shellcheck disable=SC1091
+. "$root/.mise/semgrep/env.sh"
 target=${1:-"$root/packages"}
 case $target in
 /*) ;;
 *) target="$root/$target" ;;
 esac
 
-project="$root/.mise/semgrep"
-export UV_PROJECT_ENVIRONMENT="${XDG_CACHE_HOME:-$HOME/.cache}/mise-toolshed/semgrep"
 cd "$root"
-uv run --project "$project" --no-sync --offline semgrep scan --metrics=off --disable-version-check --error --config "$root/semgrep/no-runtime-typeof.yaml" "$target"
+uv run --project "$semgrep_project" --no-sync --offline semgrep scan --metrics=off --disable-version-check --error --config "$root/semgrep/no-runtime-typeof.yaml" "$target"

@@ -39,7 +39,7 @@ const fixtureCase = z.object({
   args: z.array(z.string()).optional(),
 });
 
-function assertCase(item) {
+function parseFixtureCase(item) {
   const parsed = fixtureCase.parse(item);
   assert.equal(parsed.pending === undefined || pendingIssues.has(parsed.pending), true);
   if (parsed.pending !== undefined) {
@@ -83,7 +83,7 @@ function assertResult(item, result) {
 export function registerFixtures(command, cases) {
   const names = new Set();
   for (const item of cases) {
-    const parsed = assertCase(item);
+    const parsed = parseFixtureCase(item);
     assert.equal(names.has(parsed.name), false, parsed.name);
     names.add(parsed.name);
     const options = fixtureTestOptions(parsed);
