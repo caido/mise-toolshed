@@ -1,0 +1,8 @@
+#!/bin/sh
+#MISE description="Install semgrep from the lockfile"
+set -eu
+
+root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)
+export UV_PROJECT_ENVIRONMENT="${XDG_CACHE_HOME:-$HOME/.cache}/mise-toolshed/semgrep"
+cd "$root"
+uv sync --project "$root/.mise/semgrep" --frozen --no-install-project

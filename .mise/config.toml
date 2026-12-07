@@ -33,7 +33,7 @@ run = "pnpm -r --if-present build"
 
 [tasks.test]
 description = "Build packages and run tests"
-depends = ["build"]
+depends = ["build", "install-semgrep"]
 run = "pnpm -r --if-present test"
 
 [tasks.format]

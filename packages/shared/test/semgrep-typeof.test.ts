@@ -2,15 +2,17 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import test from "node:test";
-import { repoRoot, run } from "./run.ts";
+import { test } from "vitest";
+import { repoRoot, run } from "../../../test/run.ts";
+
+const semgrepTask = path.join(repoRoot, ".mise/tasks/semgrep");
 
 function scan(dir: string | undefined) {
-  const args = dir === undefined ? ["run", "semgrep"] : ["run", "semgrep", "--", dir];
-  return run("mise", args, { cwd: repoRoot, env: process.env });
+  const args = dir === undefined ? [semgrepTask] : [semgrepTask, dir];
+  return run("sh", args, { cwd: repoRoot, env: process.env });
 }
 
-await test("semgrep allows a type-level typeof and rejects a runtime typeof check", async () => {
+test("semgrep allows a type-level typeof and rejects a runtime typeof check", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "semgrep-typeof-"));
   const file = path.join(dir, "sample.ts");
   await writeFile(
@@ -34,7 +36,13 @@ await test("semgrep allows a type-level typeof and rejects a runtime typeof chec
 
   await writeFile(
     file,
-    'export const kind = typeof 1;\nexport function isString(value: unknown): boolean {\n  return typeof value === "string";\n}\n',
+    [
+      "export const kind = typeof 1;",
+      "export function isString(value: unknown): boolean {",
+      '  return typeof value === "string";',
+      "}",
+      "",
+    ].join("\n"),
   );
   const banned = scan(dir);
   assert.notEqual(banned.status, 0, banned.stdout);
@@ -48,7 +56,7 @@ await test("semgrep allows a type-level typeof and rejects a runtime typeof chec
   assert.equal(script.stdout.includes("sample.mjs"), true, script.stdout);
 });
 
-await test("semgrep reports no runtime typeof check under packages", () => {
+test("semgrep reports no runtime typeof check under packages", () => {
   const result = scan(undefined);
   assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
 });
