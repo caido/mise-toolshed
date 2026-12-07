@@ -5,9 +5,6 @@ root=$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)
 tools=$(node "$root/scripts/check-bump-tools.mjs")
 
 while IFS= read -r tool; do
-	if [ -z "$tool" ]; then
-		continue
-	fi
 	version=$(node "$root/scripts/read-package-version.ts" "$root/packages/$tool/package.json")
 	tag="${tool}-v${version}"
 	plan=$(sh "$root/scripts/plan-release.sh" "$tag")

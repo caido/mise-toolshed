@@ -22,7 +22,7 @@ Every line counts, including comments and blank lines. A line ends at `\n`. The 
 
 The finding line is the first line past the limit. The message is `<count> lines exceed limit <limit>`.
 
-A tracked path that cannot be read is a finding at line 1: `tracked path is unreadable`. A tracked directory, including a symlink to a directory, is not a file. A symlink to a file counts the lines in the target.
+A tracked path that cannot be read is a finding at line 1: `tracked path is unreadable`. A symlink counts the link text, not the target. A tracked directory is not a file.
 
 A file that is not in the index is not listed.
 

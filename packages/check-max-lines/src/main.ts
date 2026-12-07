@@ -1,33 +1,32 @@
 import { TOOL_NAME, TOOL_VERSION } from "#tool-version";
-import { parseArgv, type Argv } from "./parse-argv.js";
-import { getTrackedFindings, type TrackedFindings } from "./tracked-files.js";
+import { parseArgv } from "./parse-argv.js";
+import { getTrackedFindings } from "./tracked-files.js";
 
-process.exitCode = exitCode(parseArgv(process.argv.slice(2)));
-
-function exitCode(argv: Argv): number {
-  switch (argv.kind) {
-    case "version":
-      process.stdout.write(`${TOOL_VERSION}\n`);
-      return 0;
-    case "usage":
-      process.stderr.write(`usage: ${TOOL_NAME} <limit> | ${TOOL_NAME} --version\n`);
-      return 1;
-    case "scan":
-      return report(getTrackedFindings(process.cwd(), argv.limit));
-    default: {
-      const unreachable: never = argv;
-      return unreachable;
+const argv = parseArgv(process.argv.slice(2));
+switch (argv.kind) {
+  case "version":
+    process.stdout.write(`${TOOL_VERSION}\n`);
+    process.exitCode = 0;
+    break;
+  case "usage":
+    process.stderr.write(`usage: ${TOOL_NAME} <limit> | ${TOOL_NAME} --version\n`);
+    process.exitCode = 1;
+    break;
+  case "scan": {
+    const result = getTrackedFindings(process.cwd(), argv.limit);
+    if (result.kind === "error") {
+      process.stderr.write(`${TOOL_NAME}: ${result.message}\n`);
+      process.exitCode = 1;
+      break;
     }
+    for (const found of result.findings) {
+      process.stdout.write(`${found.path}:${found.line}: ${found.message}\n`);
+    }
+    process.exitCode = result.findings.length === 0 ? 0 : 1;
+    break;
   }
-}
-
-function report(result: TrackedFindings): number {
-  if (result.kind === "error") {
-    process.stderr.write(`${TOOL_NAME}: ${result.message}\n`);
-    return 1;
+  default: {
+    const unreachable: never = argv;
+    process.exitCode = unreachable;
   }
-  for (const found of result.findings) {
-    process.stdout.write(`${found.path}:${found.line}: ${found.message}\n`);
-  }
-  return result.findings.length === 0 ? 0 : 1;
 }

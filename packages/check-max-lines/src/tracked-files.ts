@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { lstatSync, readFileSync, statSync } from "node:fs";
+import { lstatSync, readFileSync, readlinkSync } from "node:fs";
 import path from "node:path";
 import { buildFindings, type LineFinding, type TrackedBody } from "./findings.js";
 import type { LineLimit } from "./parse-argv.js";
@@ -15,7 +15,7 @@ export function getTrackedFindings(cwd: string, limit: LineLimit): TrackedFindin
   const files: TrackedBody[] = [];
   for (const relativePath of listed.paths) {
     if (isSkippedPath(relativePath)) continue;
-    const body = readTracked(cwd, relativePath);
+    const body = getTrackedBody({ cwd, relativePath });
     if (body === undefined) continue;
     files.push(body);
   }
@@ -41,20 +41,21 @@ function getTrackedPaths(
   return { kind: "paths", paths };
 }
 
-function readTracked(cwd: string, relativePath: string): TrackedBody | undefined {
-  const full = path.join(cwd, relativePath);
+function getTrackedBody(input: { cwd: string; relativePath: string }): TrackedBody | undefined {
+  const full = path.join(input.cwd, input.relativePath);
   try {
-    const listed = lstatSync(full);
-    if (listed.isSymbolicLink()) {
-      if (statSync(full).isDirectory()) return undefined;
-    } else if (listed.isDirectory()) {
-      return undefined;
+    const stats = lstatSync(full);
+    if (stats.isSymbolicLink()) {
+      return {
+        kind: "bytes",
+        path: input.relativePath,
+        bytes: Buffer.from(readlinkSync(full)),
+      };
     }
-    if (!listed.isSymbolicLink() && !listed.isFile()) {
-      return { kind: "unreadable", path: relativePath };
-    }
-    return { kind: "bytes", path: relativePath, bytes: readFileSync(full) };
+    if (stats.isDirectory()) return undefined;
+    if (!stats.isFile()) return { kind: "unreadable", path: input.relativePath };
+    return { kind: "bytes", path: input.relativePath, bytes: readFileSync(full) };
   } catch {
-    return { kind: "unreadable", path: relativePath };
+    return { kind: "unreadable", path: input.relativePath };
   }
 }

@@ -1,6 +1,4 @@
-declare const lineLimitBrand: unique symbol;
-
-export type LineLimit = number & { readonly [lineLimitBrand]: "LineLimit" };
+export type LineLimit = number & { readonly __brand: "LineLimit" };
 
 export type Argv =
   | { readonly kind: "version" }
