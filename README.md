@@ -62,9 +62,9 @@ git tag check-exact-versions-v1.0.0 && git push origin check-exact-versions-v1.0
 
 `.mise/config.toml` pins `"npm:skills"` at `1.7.2`. That package needs `node` >= 22.20.0. `.mise/config.toml` pins `node` at 24.22.0.
 
-`skills-lock.json` names the copies from [caido/ai-ops](https://github.com/caido/ai-ops). Each `ref` is the commit `skills add` wrote, and the copy is the matching directory under `.agents/skills/`. `playbook-verify-toolshed` is the verification skill under `.agents/skills/`. `.cursor/skills/playbook-verify-toolshed` is a symlink to `.agents/skills/playbook-verify-toolshed`.
+`skills-lock.json` names the copies from [caido/ai-ops](https://github.com/caido/ai-ops). Each `ref` is the commit `skills add` wrote, and the copy is the matching directory under `.agents/skills/`. `playbook-verify-toolshed` is the verification skill under `.agents/skills/`. Each directory under `.agents/skills/` has a symlink of the same name in `.cursor/skills/`.
 
-Add a skill that exists at a commit. `skills install` is `skills add`. The command writes `<commit>` into that skill's `ref` and writes the copy. Commit `.agents/skills/` and `skills-lock.json`.
+Add a skill that exists at a commit. `skills install` is `skills add`. The command writes `<commit>` into that skill's `ref` and writes the copy. Symlink `.agents/skills/<name>` to `.cursor/skills/<name>`. `.cursor/skills/<name>` opens that copy. Commit `.agents/skills/`, `.cursor/skills/<name>`, and `skills-lock.json`.
 
 ```bash
 skills add caido/ai-ops#<commit> --skill <name> -y
