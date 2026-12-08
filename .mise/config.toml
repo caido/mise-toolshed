@@ -31,11 +31,6 @@ description = "Build workspace packages"
 depends = ["install"]
 run = "pnpm -r --if-present build"
 
-[tasks.test]
-description = "Build packages and run tests"
-depends = ["build", "install-semgrep"]
-run = "pnpm -r --if-present test"
-
 [tasks.format]
 description = "Check formatting"
 depends = ["install"]
