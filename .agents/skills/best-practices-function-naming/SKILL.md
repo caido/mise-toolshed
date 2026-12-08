@@ -20,6 +20,7 @@ Recommendations for function names. This skill adds no lint rule and no CI check
   - [create_](#create_)
   - [delete_](#delete_)
   - [upsert_](#upsert_)
+  - [update_](#update_)
   - [send_](#send_)
   - [setup_\<x\>](#setup_x)
   - [main](#main)
@@ -129,6 +130,16 @@ Bad: `upsert_setting(key, value) -> Setting` returns the setting and doesn't per
 
 Synonyms to avoid: `save_`, `put_`, `merge_`, `sync_`, `write_`.
 
+### `update_`
+
+Performs an update mutation for fields of an existing named object. It doesn't create that object, and it doesn't replace it.
+
+Good: `update_last_seen(user_id, at)` changes `last_seen` on the existing user.
+
+Bad: `update_user(input) -> User` creates the user when it is absent. That is `upsert_user`.
+
+Synonyms to avoid: `set_`, `patch_`, `modify_`, `change_`, `edit_`, `touch_`.
+
 ### `send_`
 
 Sends data or an acknowledgment.
@@ -193,4 +204,4 @@ Synonyms to avoid: `cleanup`, `shutdown`, `dispose`, `release`.
 
 When a body matches no verb, the recommendation is to find a better abstraction by splitting the function or moving the logic until each function matches one verb. A new prefix doesn't do that.
 
-A verb that matches only part of the body fails the same way. The recommendation is to split out the part that doesn't match. A `get_` that mutates state stays `get_` for the retrieval, and the mutation becomes its own function. Renaming that `get_` hides the mutation.
+A verb that matches only part of the body fails the same way. The recommendation is to split out the part that doesn't match. A `get_` that mutates state stays `get_` for the retrieval, and the mutation becomes its own function. When that mutation changes fields of an existing object and doesn't create or replace that object, the mutation's verb is `update_`. Renaming that `get_` hides the mutation.
