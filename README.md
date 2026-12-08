@@ -32,7 +32,7 @@ A `mirror` option on the tool replaces the GitHub URLs. The mirror serves `<mirr
 
 What `check-exact-versions` flags is in [packages/check-exact-versions/README.md](packages/check-exact-versions/README.md). What `check-lockfiles` flags is in [packages/check-lockfiles/README.md](packages/check-lockfiles/README.md). What `check-minimum-release-age` flags is in [packages/check-minimum-release-age/README.md](packages/check-minimum-release-age/README.md). `packages/shared` is private and is not released.
 
-`check-max-lines` is a workspace package the Release workflow publishes. `lib/released_tool.lua` does not list it, so `mise install` refuses it. What it flags is in [packages/check-max-lines/README.md](packages/check-max-lines/README.md).
+`check-max-lines` is a workspace package the Release workflow publishes. `lib/released_tool.lua` does not list it, so `mise install` refuses it. What `check-max-lines` checks is in [packages/check-max-lines/README.md](packages/check-max-lines/README.md).
 
 ## Publish a release
 

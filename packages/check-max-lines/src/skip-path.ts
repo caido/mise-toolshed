@@ -17,7 +17,7 @@ function isLockfile(basename: string): boolean {
   const lower = basename.toLowerCase();
   if (lower.endsWith(".lock") || lower.endsWith(".lockb") || lower.endsWith(".lockfile"))
     return true;
-  if (/[._-]lock\.(?:json|yaml|yml|toml)$/.test(lower)) return true;
+  if (/[.-]lock\.(?:json|yaml|yml|toml)$/.test(lower)) return true;
   return LOCKFILE_NAMES.has(lower);
 }
 
