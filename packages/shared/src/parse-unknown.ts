@@ -5,9 +5,12 @@ const finiteNumber = z.number().finite();
 const stringList = z.array(z.string());
 
 export function parseRecord(value: unknown): Record<string, unknown> | undefined {
-  const parsed = recordOfUnknown.safeParse(value);
-  if (!parsed.success) return undefined;
-  return parsed.data;
+  if (!isRecord(value)) return undefined;
+  return value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return recordOfUnknown.safeParse(value).success;
 }
 
 export function parseString(value: unknown): string | undefined {
