@@ -1,3 +1,7 @@
+export function parseJson(text: string): unknown {
+  return JSON.parse(text);
+}
+
 class JsonStop extends Error {}
 
 export function jsonKeyLines(text: string): Map<string, number> | undefined {

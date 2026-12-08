@@ -1,4 +1,4 @@
-import { unquoteYaml } from "./yaml-scan.js";
+import { unquoteYaml } from "./yaml.js";
 
 export function parseNpmrc(text: string): boolean {
   let frozen = false;

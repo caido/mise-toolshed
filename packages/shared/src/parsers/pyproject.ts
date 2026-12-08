@@ -1,6 +1,6 @@
-import { getTomlKeyLine, isTomlTable, parseToml } from "./parsers/toml.js";
-import type { DependencySite, ParsedFile, PinSite } from "./types.js";
-import { unreadable } from "./unreadable-file.js";
+import { getTomlKeyLine, isTomlTable, parseToml } from "./toml.js";
+import type { DependencySite, ParsedFile, PinSite } from "../types.js";
+import { unreadable } from "../unreadable-file.js";
 
 export function parsePyproject(relativePath: string, text: string): ParsedFile {
   let document: unknown;
