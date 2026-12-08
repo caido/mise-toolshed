@@ -22,6 +22,7 @@
     "packages/shared/test-support/report-sites.ts",
     "packages/check-exact-versions/src/**/*.ts",
     "packages/check-lockfiles/src/**/*.ts",
+    "packages/check-max-lines/src/**/*.ts",
     "packages/check-minimum-release-age/src/**/*.ts"
   ]
 }

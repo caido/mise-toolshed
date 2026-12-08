@@ -1,6 +1,6 @@
 # Toolshed verification map
 
-This directory is the maintained source for driving mise-toolshed. Read this index before driving, then drive the matching feature file. The directory contains `README.md` and one feature file for each command the skill drives: `check-exact-versions`, `check-lockfiles`, `check-minimum-release-age`, and `stage-release.sh`.
+This directory is the maintained source for driving mise-toolshed. Read this index before driving, then drive the matching feature file. The directory contains `README.md` and one feature file for each command the skill drives: `check-exact-versions`, `check-lockfiles`, `check-max-lines`, `check-minimum-release-age`, and `stage-release.sh`.
 
 ## Baseline preconditions
 
@@ -36,5 +36,6 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 - [check-exact-versions](./check-exact-versions.md) scans the current directory and prints pins that are not exact.
 - [check-lockfiles](./check-lockfiles.md) scans the current directory and prints manifests whose lockfile is missing.
+- [check-max-lines](./check-max-lines.md) lists tracked files in the current directory and prints each file over the line limit.
 - [check-minimum-release-age](./check-minimum-release-age.md) scans the current directory and prints pnpm, mise, and uv release-age settings that are missing or below 7 days.
 - [stage-release](./stage-release.md) copies one built bundle into a destination and writes `SHA256SUMS`.
