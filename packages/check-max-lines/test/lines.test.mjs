@@ -166,16 +166,21 @@ test("a directory that is not a git repository exits 1", async () => {
 });
 
 test("a scan fails when git is not on PATH", async () => {
-  await withRepo({ tracked: { "src/ok.ts": oneLine } }, async (root) => {
-    expectResult({
-      result: scan(root, 1, { ...process.env, PATH: path.dirname(process.execPath) }),
-      expected: {
-        status: 1,
-        stdout: "",
-        stderr: "check-max-lines: git ls-files failed\n",
-      },
+  const emptyPath = await mkdtemp(path.join(tmpdir(), "check-max-lines-nopath-"));
+  try {
+    await withRepo({ tracked: { "src/ok.ts": oneLine } }, async (root) => {
+      expectResult({
+        result: scan(root, 1, { ...process.env, PATH: emptyPath }),
+        expected: {
+          status: 1,
+          stdout: "",
+          stderr: "check-max-lines: git ls-files failed\n",
+        },
+      });
     });
-  });
+  } finally {
+    await rm(emptyPath, { recursive: true, force: true });
+  }
 });
 
 test("markdown, fixtures, and source names that are not skips count", async () => {
