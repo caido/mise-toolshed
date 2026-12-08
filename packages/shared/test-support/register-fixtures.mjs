@@ -87,9 +87,8 @@ export function registerFixtures(command, cases) {
     assert.equal(names.has(parsed.name), false, parsed.name);
     names.add(parsed.name);
     const options = fixtureTestOptions(parsed);
-    const parsedSkip = z.string().safeParse(options.skip);
-    if (parsedSkip.success) {
-      const reason = parsedSkip.data;
+    if (Object.hasOwn(options, "skip")) {
+      const reason = options.skip;
       test(parsed.name, ({ skip }) => {
         skip(reason);
       });

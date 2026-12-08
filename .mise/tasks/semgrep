@@ -13,4 +13,15 @@ case $target in
 esac
 
 cd "$root"
-uv run --project "$semgrep_project" --no-sync --offline semgrep scan --metrics=off --disable-version-check --error --config "$root/semgrep/no-runtime-typeof.yaml" "$target"
+# Semgrep's TypeScript and JavaScript languages do not claim .mts or .cts.
+# Those files are explicit targets so a runtime typeof in them still fails the scan.
+set -- --metrics=off --disable-version-check --error --scan-unknown-extensions --config "$root/semgrep/no-runtime-typeof.yaml" "$target"
+if [ -d "$target" ]; then
+	while IFS= read -r file; do
+		[ -n "$file" ] || continue
+		set -- "$@" "$file"
+	done <<EOF
+$(find "$target" -type f \( -name '*.mts' -o -name '*.cts' \) | sort)
+EOF
+fi
+uv run --project "$semgrep_project" --no-sync --offline semgrep scan "$@"

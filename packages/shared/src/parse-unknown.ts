@@ -6,6 +6,7 @@ const stringList = z.array(z.string());
 
 export function parseRecord(value: unknown): Record<string, unknown> | undefined {
   if (!isRecord(value)) return undefined;
+  // Zod's record output drops an own "__proto__" key. The input object still has that key.
   return value;
 }
 
