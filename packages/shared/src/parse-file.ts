@@ -1,9 +1,9 @@
-import { parseDockerfile } from "./parse-dockerfile.js";
-import { parseMise } from "./parse-mise.js";
-import { parseNpmrc } from "./parse-npmrc.js";
-import { parsePackageJson } from "./parse-package-json.js";
-import { parsePyproject } from "./parse-pyproject.js";
-import { parseWorkflow } from "./parse-workflow.js";
+import { parseDockerfile } from "./parsers/dockerfile.js";
+import { parseMise } from "./parsers/mise.js";
+import { parseNpmrc } from "./parsers/npmrc.js";
+import { parsePackageJson } from "./parsers/package-json.js";
+import { parsePyproject } from "./parsers/pyproject.js";
+import { parseWorkflow } from "./parsers/workflow.js";
 import type { FileKind, ParsedFile } from "./types.js";
 
 export function parseFile(kind: FileKind, relativePath: string, text: string): ParsedFile {

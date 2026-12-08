@@ -1,7 +1,7 @@
-import { parseFiniteNumber, parseString } from "./parse-unknown.js";
-import { getTomlKeyLine, isTomlTable, parseToml } from "./parsers/toml.js";
-import type { ParsedFile, PinSite, PluginSite, ToolSite } from "./types.js";
-import { unreadable } from "./unreadable-file.js";
+import { parseFiniteNumber, parseString } from "../parse-unknown.js";
+import type { ParsedFile, PinSite, PluginSite, ToolSite } from "../types.js";
+import { unreadable } from "../unreadable-file.js";
+import { getTomlKeyLine, isTomlTable, parseToml } from "./toml.js";
 
 export function parseMise(relativePath: string, text: string): ParsedFile {
   let document: unknown;

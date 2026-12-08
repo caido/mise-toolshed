@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { parsePackageJson } from "../src/parse-package-json.ts";
+import { parsePackageJson } from "../src/parsers/package-json.ts";
 import { parseRecord } from "../src/parse-unknown.ts";
 
 test("parseRecord keeps an own __proto__ key and rejects an array and null", () => {

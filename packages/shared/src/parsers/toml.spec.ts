@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { getTomlKeyLine, isTomlTable, parseToml } from "../src/parsers/toml.ts";
+import { getTomlKeyLine, isTomlTable, parseToml } from "./toml.ts";
 
 test("parseToml reads a string, a nested table, and a boolean", () => {
   const document = parseToml('[tool.uv]\nexclude-newer = "7 days"\ndry-run = false\n');

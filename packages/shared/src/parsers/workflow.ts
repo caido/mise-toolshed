@@ -1,5 +1,5 @@
-import { installSites } from "./shell-commands.js";
-import type { EnvPair, ImageSite, ParsedFile, PinSite } from "./types.js";
+import { installSites } from "../shell-commands.js";
+import type { EnvPair, ImageSite, ParsedFile, PinSite } from "../types.js";
 import {
   foldBlock,
   indentOf,
@@ -12,7 +12,7 @@ import {
   structuralValue,
   unquoteYaml,
   yamlScalar,
-} from "./yaml-scan.js";
+} from "./yaml.js";
 
 type WorkflowRun = {
   readonly line: number;
