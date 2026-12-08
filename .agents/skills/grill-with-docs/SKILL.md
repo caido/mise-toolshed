@@ -15,7 +15,7 @@ When a directory contains `CONTEXT.md` and no `GLOSSARY.md`, tell the user that 
 
 Repeat that check for each directory.
 
-When the root has `CONTEXT-MAP.md` and no `GLOSSARY-MAP.md`, and at least one `CONTEXT.md` was moved to `GLOSSARY.md`, move `CONTEXT-MAP.md` to `GLOSSARY-MAP.md`. In that map, change each link to a moved `CONTEXT.md` so it points at the new `GLOSSARY.md`. Leave each link to a `CONTEXT.md` that stayed. Set the heading to `Glossary Map`. Put each Contexts entry in the form in GLOSSARY-FORMAT.md, keeping the same context name, path, and description. Keep the Relationships section text. Do not run a script.
+When the repo root has `CONTEXT-MAP.md` and no `GLOSSARY-MAP.md`, and at least one `CONTEXT.md` was moved to `GLOSSARY.md`, move `CONTEXT-MAP.md` to `GLOSSARY-MAP.md`. In that map, change each link to a moved `CONTEXT.md` so it points at the new `GLOSSARY.md`. Leave each link to a `CONTEXT.md` that stayed. Set the heading to `Glossary Map`. Put each Contexts entry in the form in GLOSSARY-FORMAT.md, keeping the same context name, path, and description. Keep the Relationships section text. Do not run a script.
 
 Then read the glossary for the session. When `GLOSSARY-MAP.md` exists, read it and then read each glossary it lists for the current topic. For a directory the user chose to stay on, read that `CONTEXT.md`. When `GLOSSARY-MAP.md` does not exist, read the root `GLOSSARY.md`, or the root `CONTEXT.md` when the user chose to stay on it.
 

@@ -132,9 +132,9 @@ Synonyms to avoid: `save_`, `put_`, `merge_`, `sync_`, `write_`.
 
 ### `update_`
 
-Performs an update mutation for fields of an existing named object. It doesn't create that object, and it doesn't replace it.
+Performs an update mutation for fields of an existing named object. It doesn't create that object, and it doesn't replace that object.
 
-Good: `update_last_seen(user_id, at)` changes `last_seen` on the existing user.
+Good: `update_last_seen(user_id, at)` performs the update mutation for `last_seen` on the existing user.
 
 Bad: `update_user(input) -> User` creates the user when it is absent. That is `upsert_user`.
 
