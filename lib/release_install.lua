@@ -58,12 +58,6 @@ end
 
 function M.install(ctx, deps)
 	local tool = ctx.tool
-	if deps.is_known(tool) and not deps.is_released(tool) then
-		error(tool .. " is not installable")
-	end
-	if not deps.is_released(tool) then
-		error("unknown tool: " .. tostring(tool))
-	end
 	local install_path = ctx.install_path
 	if install_path == nil or install_path == "" then
 		error("install_path cannot be empty")

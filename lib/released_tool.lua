@@ -185,9 +185,14 @@ end
 local release_install = require("release_install")
 
 function M.install(ctx)
+	local tool = ctx.tool
+	if M.is_known(tool) and not M.is_released(tool) then
+		error(tool .. " is not installable")
+	end
+	if not M.is_released(tool) then
+		error("unknown tool: " .. tostring(tool))
+	end
 	release_install.install(ctx, {
-		is_known = M.is_known,
-		is_released = M.is_released,
 		mirror_of = mirror_of,
 		assert_version = assert_version,
 		default_download = DEFAULT_DOWNLOAD,
