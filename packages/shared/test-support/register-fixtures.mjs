@@ -46,13 +46,14 @@ function parseFixtureCase(item) {
   if (parsed.pending !== undefined) {
     assert.equal(parsed.name.startsWith(`pending ${parsed.pending}:`), true);
   }
-  for (const rel of Object.keys(parsed.files)) {
+  // Zod's record output drops an own "__proto__" key. The input object still has that key.
+  for (const rel of Object.keys(item.files)) {
     assert.equal(safeRelative(rel), true, rel);
   }
-  for (const rel of Object.keys(parsed.mode ?? {})) {
-    assert.equal(Object.hasOwn(parsed.files, rel), true, rel);
+  for (const rel of Object.keys(item.mode ?? {})) {
+    assert.equal(Object.hasOwn(item.files, rel), true, rel);
   }
-  return parsed;
+  return item;
 }
 
 function safeRelative(rel) {
