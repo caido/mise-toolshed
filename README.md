@@ -86,7 +86,7 @@ These commands match the CI jobs. Each one installs dependencies from the lockfi
 
 - `mise run typecheck` reports type errors.
 - `mise run lint` reports lint errors and does not change files.
-- `mise run semgrep` reports a runtime `typeof` check under `packages/`.
+- `mise run semgrep` reports a runtime `typeof` check under `packages/` and does not change files.
 - `mise run build` builds each package.
 - `mise run test` builds, then runs the tests.
 - `mise run format` reports files that are not formatted and does not change them.
