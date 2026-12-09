@@ -27,6 +27,7 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Typecheck
         run: mise run typecheck
@@ -44,6 +45,7 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Lint
         run: mise run lint
@@ -61,6 +63,7 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Semgrep
         run: mise run semgrep
@@ -78,6 +81,7 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Build
         run: mise run build
@@ -95,6 +99,7 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Test
         run: mise run test
@@ -112,6 +117,7 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Format
         run: mise run format
@@ -136,6 +142,7 @@ jobs:
         with:
           version: ${{ vars.CI__MISE_VERSION }}
           install: false
+          cache_save: false
 
       - name: List versions
         run: node test/plugin/ls-remote.mjs
@@ -191,6 +198,7 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Install dependencies
         run: mise exec -- pnpm install --frozen-lockfile
@@ -217,6 +225,7 @@ jobs:
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Install dependencies
         run: mise exec -- pnpm install --frozen-lockfile
