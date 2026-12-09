@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -77,6 +78,18 @@ function assertResult(item, result) {
   assert.equal(result.stderr, item.stderr);
   assert.equal(result.status, item.status, result.stdout + result.stderr);
   if (item.stdout !== undefined) assert.equal(result.stdout, item.stdout);
+}
+
+export function getCases(directory) {
+  const names = readdirSync(directory)
+    .filter((name) => name.endsWith(".json"))
+    .sort();
+  const cases = [];
+  for (const name of names) {
+    const parsed = JSON.parse(readFileSync(path.join(directory, name), "utf8"));
+    for (const item of parsed) cases.push(item);
+  }
+  return cases;
 }
 
 export function registerFixtures(command, cases) {

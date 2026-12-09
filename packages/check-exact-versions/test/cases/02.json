@@ -1,0 +1,233 @@
+[
+  {
+    "name": "pass: a numeric mise version uses the parsed number",
+    "files": {
+      "mise.toml": "[tools]\nnode = 2.2e0\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a quoted mise version of 2.2 passes",
+    "files": {
+      "mise.toml": "[tools]\nnode = \"2.2\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a space-delimited date does not hide python dependencies",
+    "files": {
+      "pyproject.toml": "generated = 2026-12-04 12:00:00Z\n\n[project]\ndependencies = [\n  \"requests>=2\",\n]\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:4: dependency requests is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: mise tool strings and a pinned plugin",
+    "files": {
+      "mise.toml": "[tools]\nnode = \"16.15\"\npnpm = \"1.0.0\"\nzizmor = \"24.22.0\"\n\"toolshed:example\" = \"1.0.0\"\n\n[plugins]\ntoolshed = \"https://github.com/caido/mise-toolshed#0123456789abcdef0123456789abcdef01234567\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a toml file under .mise is a mise file",
+    "files": {
+      ".mise/config.toml": "[tools]\nnode = \"24.22.0\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a toml file under .mise uses the mise tool rule",
+    "files": {
+      ".mise/config.toml": "[tools]\nnode = \"latest\"\n"
+    },
+    "status": 1,
+    "stdout": ".mise/config.toml:2: tool node is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: mise tool versions that are not major.minor or major.minor.patch",
+    "files": {
+      "0/mise.toml": "[tools]\nnode = \"22\"\n",
+      "1/mise.toml": "[tools]\nnode = \"latest\"\n",
+      "2/mise.toml": "[tools]\nnode = \"v22.0.0\"\n",
+      "3/mise.toml": "[tools]\nnode = \"prefix:22.1.0\"\n"
+    },
+    "status": 1,
+    "stdout": "0/mise.toml:2: tool node is not an exact version\n1/mise.toml:2: tool node is not an exact version\n2/mise.toml:2: tool node is not an exact version\n3/mise.toml:2: tool node is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: latest nightly main stable and a bare major still fail",
+    "files": {
+      "0/mise.toml": "[tools]\nnode = \"latest\"\n",
+      "1/mise.toml": "[tools]\nnode = \"nightly\"\n",
+      "2/mise.toml": "[tools]\nnode = \"main\"\n",
+      "3/mise.toml": "[tools]\nnode = \"stable\"\n",
+      "4/mise.toml": "[tools]\nnode = \"1\"\n"
+    },
+    "status": 1,
+    "stdout": "0/mise.toml:2: tool node is not an exact version\n1/mise.toml:2: tool node is not an exact version\n2/mise.toml:2: tool node is not an exact version\n3/mise.toml:2: tool node is not an exact version\n4/mise.toml:2: tool node is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a mise plugin must end in a 40-hex pin",
+    "files": {
+      "mise.toml": "[plugins]\ntoolshed = \"https://github.com/caido/mise-toolshed\"\n"
+    },
+    "status": 1,
+    "stdout": "mise.toml:2: plugin toolshed must end in a 40-hex pin\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a mise plugin table must end in a 40-hex pin",
+    "files": {
+      "mise.toml": "[plugins.toolshed]\nurl = \"https://example.com\"\n"
+    },
+    "status": 1,
+    "stdout": "mise.toml:1: plugin toolshed must end in a 40-hex pin\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: names that are not mise files are ignored",
+    "files": {
+      ".mise.toml": "[tools]\nnode = \"latest\"\n",
+      "mise.local.toml": "[tools]\nnode = \"latest\"\n",
+      ".config/mise/config.toml": "[tools]\nnode = \"latest\"\n",
+      ".miserc.toml": "[tools]\nnode = \"latest\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: dockerfile images scratch and prior stage aliases",
+    "files": {
+      "Dockerfile": "FROM node:22\nFROM node:22@sha256:abc\nFROM scratch\nFROM scratch AS base\nFROM base\nFROM base:latest\nFROM ubuntu:24.04 AS app\n"
+    },
+    "status": 1,
+    "stdout": "Dockerfile:1: image node:22 must contain @sha256:\nDockerfile:6: image base:latest must contain @sha256:\nDockerfile:7: image ubuntu:24.04 must contain @sha256:\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a Dockerfile name with a suffix and a digest",
+    "files": {
+      "Dockerfile.dev": "FROM node:22@sha256:abc\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a Dockerfile name with a suffix still checks FROM",
+    "files": {
+      "Dockerfile.dev": "FROM node:22\n"
+    },
+    "status": 1,
+    "stdout": "Dockerfile.dev:1: image node:22 must contain @sha256:\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: app.Dockerfile is not a Dockerfile",
+    "files": {
+      "app.Dockerfile": "FROM node:22\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "pass: workflow actions local actions and digested images",
+    "files": {
+      ".github/workflows/ci.yml": "jobs:\n  build:\n    container: node:22@sha256:abc\n    steps:\n      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567 # v6.0.3\n      - uses: ./.github/actions/local\n      - uses: docker://alpine@sha256:abc\n      - run: echo \"uv sync\"\n        with:\n          container: my-name\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: workflow actions and images without pins",
+    "files": {
+      ".github/workflows/ci.yml": "jobs:\n  build:\n    container: node:22\n    steps:\n      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567\n      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567\n        # v6.0.3\n      - uses: docker://alpine:3\n"
+    },
+    "status": 1,
+    "stdout": ".github/workflows/ci.yml:3: image node:22 must contain @sha256:\n.github/workflows/ci.yml:8: image docker://alpine:3 must contain @sha256:\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: workflow images are container and service references",
+    "files": {
+      ".github/workflows/ci.yml": "on:\n  workflow_call:\n    inputs:\n      image:\n        default: node:22\njobs:\n  build:\n    container:\n      image: node:22\n    services:\n      db:\n        image: postgres:16\n    steps:\n      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567 # v6.0.3\n        with:\n          image: node:22\n"
+    },
+    "status": 1,
+    "stdout": ".github/workflows/ci.yml:9: image node:22 must contain @sha256:\n.github/workflows/ci.yml:12: image postgres:16 must contain @sha256:\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a block scalar container is an image",
+    "files": {
+      ".github/workflows/ci.yml": "jobs:\n  build:\n    container: |\n      node:22\n    steps:\n      - run: echo hi\n"
+    },
+    "status": 1,
+    "stdout": ".github/workflows/ci.yml:4: image node:22 must contain @sha256:\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a missing run alias is not a valid workflow",
+    "files": {
+      ".github/workflows/ci.yml": "jobs:\n  build:\n    steps:\n      - run: *missing\n"
+    },
+    "status": 1,
+    "stdout": ".github/workflows/ci.yml:4: workflow is not valid\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: composite actions and workflow files outside .github/workflows are ignored",
+    "files": {
+      ".github/actions/local/action.yml": "runs:\n  image: node:22\n",
+      ".github/workflow/ci.yml": "jobs:\n  build:\n    container: node:22\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a multiline mise string does not change the section",
+    "files": {
+      "mise.toml": "[tools]\nnote = \"\"\"\n[env]\nUV_LOCKED = \"1\"\n\"\"\"\npnpm = \"latest\"\n"
+    },
+    "status": 1,
+    "stdout": "mise.toml:2: tool note is not an exact version\nmise.toml:6: tool pnpm is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: skipped directories and non-target files are not scanned",
+    "files": {
+      "node_modules/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"^1.0.0\"\n  }\n}\n",
+      ".git/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"^1.0.0\"\n  }\n}\n",
+      "dist/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"^1.0.0\"\n  }\n}\n",
+      "Makefile": "pnpm install\nuv sync\n",
+      "scripts/build-render.sh": "pnpm install\nuv sync\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: two findings on one line are sorted by message",
+    "files": {
+      "package.json": "{\"dependencies\":{\"right-pad\":\"latest\",\"left-pad\":\"^1.0.0\"}}\n"
+    },
+    "status": 1,
+    "stdout": "package.json:1: dependency left-pad is not an exact version\npackage.json:1: dependency right-pad is not an exact version\n",
+    "stderr": ""
+  }
+]

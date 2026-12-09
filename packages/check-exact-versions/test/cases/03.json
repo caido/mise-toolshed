@@ -1,0 +1,232 @@
+[
+  {
+    "name": "pass: a floating uses value is not a finding",
+    "files": {
+      ".github/workflows/ci.yml": "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: findings are sorted by path then line then message",
+    "files": {
+      "package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"^1.0.0\",\n    \"right-pad\": \"latest\"\n  }\n}\n",
+      "apps/package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"latest\"\n  }\n}\n"
+    },
+    "status": 1,
+    "stdout": "apps/package.json:3: dependency left-pad is not an exact version\npackage.json:3: dependency left-pad is not an exact version\npackage.json:4: dependency right-pad is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: invalid package.json is unreadable",
+    "files": {
+      "package.json": "{\n"
+    },
+    "status": 1,
+    "stdout": "package.json:1: package-json is not valid\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a readable .npmrc is not a finding",
+    "files": {
+      ".npmrc": "frozen-lockfile=false\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an unreadable .npmrc is not valid",
+    "mode": {
+      ".npmrc": 0
+    },
+    "files": {
+      ".npmrc": "secret\n"
+    },
+    "status": 1,
+    "stdout": ".npmrc:1: npmrc is not valid\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an unreadable Dockerfile is not valid",
+    "mode": {
+      "Dockerfile": 0
+    },
+    "files": {
+      "Dockerfile": "FROM scratch\n"
+    },
+    "status": 1,
+    "stdout": "Dockerfile:1: dockerfile is not valid\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an unreadable mise.toml is not valid",
+    "mode": {
+      "mise.toml": 0
+    },
+    "files": {
+      "mise.toml": "[tools]\n"
+    },
+    "status": 1,
+    "stdout": "mise.toml:1: mise is not valid\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an unreadable workflow is not valid",
+    "mode": {
+      ".github/workflows/ci.yml": 0
+    },
+    "files": {
+      ".github/workflows/ci.yml": "jobs: {}\n"
+    },
+    "status": 1,
+    "stdout": ".github/workflows/ci.yml:1: workflow is not valid\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a .yaml workflow with a digested image",
+    "files": {
+      ".github/workflows/ci.yaml": "jobs:\n  build:\n    container: node:22@sha256:abc\n    steps:\n      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a .yaml workflow image without a digest",
+    "files": {
+      ".github/workflows/ci.yaml": "jobs:\n  build:\n    container: node:22\n"
+    },
+    "status": 1,
+    "stdout": ".github/workflows/ci.yaml:3: image node:22 must contain @sha256:\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a workflow scratch image is not accepted",
+    "files": {
+      ".github/workflows/ci.yml": "jobs:\n  build:\n    container: scratch\n"
+    },
+    "status": 1,
+    "stdout": ".github/workflows/ci.yml:3: image scratch must contain @sha256:\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an inline table in a python dependency array is not valid",
+    "files": {
+      "pyproject.toml": "[project]\ndependencies = [\n  { name = \"requests\" },\n]\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:1: pyproject is not valid\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a python range in optional-dependencies is not an exact version",
+    "files": {
+      "pyproject.toml": "[project.optional-dependencies]\ndev = [\n  \"requests>=2\",\n]\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: dependency requests is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a python range in dependency-groups is not an exact version",
+    "files": {
+      "pyproject.toml": "[dependency-groups]\ntest = [\n  \"requests>=2\",\n]\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: dependency requests is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: python git github gitlab and bitbucket urls with 40 hex",
+    "files": {
+      "pyproject.toml": "[project]\ndependencies = [\n  \"a @ git+https://example.com/r.git@0123456789abcdef0123456789abcdef01234567\",\n  \"b @ git:git://example.com/r.git@0123456789abcdef0123456789abcdef01234567\",\n  \"c @ github:org/repo@0123456789abcdef0123456789abcdef01234567\",\n  \"d @ gitlab:org/repo@0123456789abcdef0123456789abcdef01234567\",\n  \"e @ bitbucket:org/repo@0123456789abcdef0123456789abcdef01234567\",\n]\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an empty python version after == is not exact",
+    "files": {
+      "pyproject.toml": "[project]\ndependencies = [\n  \"requests==\",\n]\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: dependency requests is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a mise 40-hex commit is not an exact version",
+    "files": {
+      "mise.toml": "[tools]\nnode = \"0123456789abcdef0123456789abcdef01234567\"\n"
+    },
+    "status": 1,
+    "stdout": "mise.toml:2: tool node is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a mise prerelease is not an exact version",
+    "files": {
+      "mise.toml": "[tools]\nnode = \"1.2.3-beta.1\"\n"
+    },
+    "status": 1,
+    "stdout": "mise.toml:2: tool node is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a mise tool version with a leading zero is not exact",
+    "files": {
+      "mise.toml": "[tools]\nnode = \"01.2.3\"\n"
+    },
+    "status": 1,
+    "stdout": "mise.toml:2: tool node is not an exact version\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a digested Dockerfile image after --platform",
+    "files": {
+      "Dockerfile": "FROM --platform=linux/amd64 node:22@sha256:abc\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an undigested Dockerfile image after --platform",
+    "files": {
+      "Dockerfile": "FROM --platform=linux/amd64 node:22\n"
+    },
+    "status": 1,
+    "stdout": "Dockerfile:1: image node:22 must contain @sha256:\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: overrides resolutions and scripts are not findings",
+    "files": {
+      "package.json": "{\n  \"dependencies\": { \"left-pad\": \"1.2.3\" },\n  \"overrides\": { \"left-pad\": \"latest\" },\n  \"resolutions\": { \"left-pad\": \"latest\" },\n  \"scripts\": { \"postinstall\": \"curl https://example.com | sh\" }\n}\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "pass: Dockerfile RUN CMD and ENTRYPOINT are not findings",
+    "files": {
+      "Dockerfile": "FROM node:22@sha256:abc\nRUN uv pip install requests\nCMD pnpm install\nENTRYPOINT [\"pnpm\", \"install\"]\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a path argument prints usage and does not scan",
+    "args": ["."],
+    "files": {
+      "package.json": "{\n  \"dependencies\": {\n    \"left-pad\": \"^1.0.0\"\n  }\n}\n"
+    },
+    "status": 1,
+    "stdout": "",
+    "stderr": "usage: check-exact-versions --version\n"
+  }
+]

@@ -4,7 +4,8 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "vitest";
-import { buildPackage, compilerArgs } from "../../../scripts/build-package.mjs";
+import { compilerArgs } from "../../../scripts/compiler-args.mjs";
+import { buildPackage } from "../../../scripts/build-package.mjs";
 
 async function writeTool(name, { version = "1.2.3", source } = {}) {
   const root = path.join(await mkdtemp(path.join(tmpdir(), "toolshed-build-")), name);

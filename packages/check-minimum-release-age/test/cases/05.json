@@ -1,0 +1,224 @@
+[
+  {
+    "name": "fail: a spaced dotted exclude-newer is the required key",
+    "files": {
+      "pyproject.toml": "tool . uv . exclude-newer = \"1 day\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:1: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a quoted component in a dotted exclude-newer is the required key",
+    "files": {
+      "pyproject.toml": "tool.\"uv\".exclude-newer = \"7 days\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a nul in one key does not replace another key",
+    "files": {
+      "pyproject.toml": "[\"a\\u0000b\"]\nexclude-newer = \"1 day\"\n\n[a.b]\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:1: exclude-newer is not set\npyproject.toml:2: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a multiline string inside an inline table does not hide its closing brace",
+    "files": {
+      "pyproject.toml": "tool = { uv.exclude-newer = \"\"\"1 day\n\"\"\" }\n\n[docs]\nuv.exclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:1: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a nested inline table continued on the next line is tool.uv",
+    "files": {
+      "pyproject.toml": "tool = { uv = {\n  exclude-newer = \"7 days\"\n} }\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a subtable keeps the array element of its parent",
+    "files": {
+      "uv.toml": "exclude-newer = \"7 days\"\n\n[[index]]\n[index.options]\nexclude-newer = \"1 day\"\n\n[[index]]\n[index.options]\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "uv.toml:5: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a repeated exclude-newer in one array subtable is not valid",
+    "files": {
+      "uv.toml": "exclude-newer = \"7 days\"\n\n[[index]]\n[index.options]\nexclude-newer = \"1 day\"\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "uv.toml:1: uv is not valid\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a backslash line continuation parses as the single-line value",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"\"\"1\\\n68 hours\"\"\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: braces after an inline array do not hide the one-day age",
+    "files": {
+      "pyproject.toml": "tool = { uv = { exclude-newer = \"1 day\", constraint-dependencies = [\n  \"requests\"\n] } }\n\n[docs]\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:6: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a unicode escape in a multiline basic string is decoded",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"\"\"7\\u0020days\n\"\"\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a unicode escape in a multiline literal string stays text",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = '''7\\u0020days\n'''\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: brackets inside a quoted table name are not a new header end",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"1 day\"\n\n[\"docs[example]\"]\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a unitless exclude-newer is not a duration",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"604800\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: exclude-newer of 604800 seconds passes",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"604800 seconds\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "pass: an example array does not set exclude-newer",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\n\n[tool.docs]\nexamples = [{ exclude-newer = \"1 day\" }]\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: a one-day age in a uv index entry fails",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\n\n[[tool.uv.index]]\nexclude-newer = \"1 day\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:5: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an inline package override is reported on its assignment line",
+    "files": {
+      "uv.toml": "exclude-newer = \"7 days\"\nexclude-newer-package = {\ntqdm = false\n}\n"
+    },
+    "status": 1,
+    "stdout": "uv.toml:2: exclude-newer-package is set\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a byte order mark does not hide exclude-newer",
+    "files": {
+      "pyproject.toml": "﻿[tool.uv]\nexclude-newer = \"1 day\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:2: exclude-newer must be at least 7 days\n",
+    "stderr": ""
+  },
+  {
+    "name": "pass: four closing quotes do not hide a seven-day age",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\ndescription = \"\"\"a quoted \"word\"\"\"\"\nnote = '''a quoted 'word''''\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a space before a continued newline is still 168 hours",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"\"\"1\\ \n68 hours\"\"\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "pass: an escape character in another value is valid",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\ntitle = \"\\e\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "pass: a hex escape in exclude-newer is a space",
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"7\\x20days\"\n"
+    },
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an unreadable pyproject.toml is not valid",
+    "mode": {
+      "pyproject.toml": 0
+    },
+    "files": {
+      "pyproject.toml": "[tool.uv]\nexclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "pyproject.toml:1: pyproject is not valid\n",
+    "stderr": ""
+  },
+  {
+    "name": "fail: an unreadable uv.toml is not valid",
+    "mode": {
+      "uv.toml": 0
+    },
+    "files": {
+      "uv.toml": "exclude-newer = \"7 days\"\n"
+    },
+    "status": 1,
+    "stdout": "uv.toml:1: uv is not valid\n",
+    "stderr": ""
+  }
+]
