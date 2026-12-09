@@ -117,7 +117,7 @@ log "lines-version status=$status"
 } >>"$EVIDENCE"
 test "$status" -eq 0
 test ! -s "$SCRATCH/ver.err"
-expected=$(node -p "require('$REPO/packages/check-max-lines/package.json').version")
+expected=$(node -p 'require(process.argv[1]).version' "$REPO/packages/check-max-lines/package.json")
 printf '%s\n' "$expected" >"$SCRATCH/ver.expected"
 cmp -s "$SCRATCH/ver.expected" "$SCRATCH/ver.out"
 

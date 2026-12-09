@@ -16,7 +16,7 @@ export function parseArgv(argv: readonly string[]): Argv {
   return { kind: "scan", limit };
 }
 
-export function parseLineLimit(text: string): LineLimit | undefined {
+function parseLineLimit(text: string): LineLimit | undefined {
   if (!positiveInteger.test(text)) return undefined;
   const value = Number(text);
   if (!isLineLimit(value)) return undefined;

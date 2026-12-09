@@ -17,7 +17,7 @@ function isLockfile(basename: string): boolean {
   const lower = basename.toLowerCase();
   if (lower.endsWith(".lock") || lower.endsWith(".lockb") || lower.endsWith(".lockfile"))
     return true;
-  if (/[._-]lock\.(?:json|yaml|yml|toml)$/.test(lower)) return true;
+  if (/[.-]lock\.(?:json|yaml|yml|toml)$/.test(lower)) return true;
   return LOCKFILE_NAMES.has(lower);
 }
 
@@ -31,7 +31,7 @@ function isGeneratedPath(basename: string, directories: readonly string[]): bool
 }
 
 function isTestFile(basename: string): boolean {
-  return /\.(?:test|spec)\.[^.]+$/i.test(basename);
+  return /\.(?:test|spec)\..+$/i.test(basename);
 }
 
 function isSnapshotPath(basename: string, directories: readonly string[]): boolean {
