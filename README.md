@@ -91,6 +91,7 @@ These commands match the CI jobs. Each one installs dependencies from the lockfi
 - `mise run test` builds, then runs the tests.
 - `mise run format` reports files that are not formatted and does not change them.
 - `mise run format-fix` writes the formatted files.
+- `mise exec -- node packages/check-max-lines/dist/check-max-lines.mjs 250` reports a tracked file over 250 lines. `mise run build` writes that bundle first.
 
 The Test plugin job runs one mise scenario per file in `test/plugin` on `windows-latest`, `macos-latest`, and `ubuntu-latest`: list versions, fresh install, an install whose data and cache paths contain a space, `@latest`, `--force` reinstall, upgrade, uninstall, a checksum mismatch, and a missing release. The same job installs `test/fixtures/released-tools` from its lockfile and runs each pinned tool. `test/released-fixture.test.mjs` fails when a released tool is missing from that fixture or the fixture is derived from the released list.
 

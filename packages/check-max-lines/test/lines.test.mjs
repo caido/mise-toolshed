@@ -297,7 +297,7 @@ test("the checkout lists tracked files at limit 100000", () => {
   expectResult({ result: scan(repoRoot, 100000), expected: clean });
 });
 
-test("the Validate workflow does not run check-max-lines", () => {
+test("the Validate workflow runs check-max-lines with limit 250", () => {
   const workflow = readFileSync(path.join(repoRoot, ".github/workflows/validate.yml"), "utf8");
-  assert.equal(workflow.includes("check-max-lines"), false);
+  assert.match(workflow, /node packages\/check-max-lines\/dist\/check-max-lines\.mjs 250\n/);
 });
