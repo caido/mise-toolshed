@@ -46,7 +46,9 @@ function parseFixtureCase(item) {
   if (parsed.pending !== undefined) {
     assert.equal(parsed.name.startsWith(`pending ${parsed.pending}:`), true);
   }
-  // Zod's record output drops an own "__proto__" key. The input object still has that key.
+  // Zod's record output drops an own "__proto__" key and does not check its value.
+  parseOwnProto(item.files, z.string());
+  if (item.mode !== undefined) parseOwnProto(item.mode, z.literal(0));
   for (const rel of Object.keys(item.files)) {
     assert.equal(safeRelative(rel), true, rel);
   }
@@ -54,6 +56,12 @@ function parseFixtureCase(item) {
     assert.equal(Object.hasOwn(item.files, rel), true, rel);
   }
   return item;
+}
+
+function parseOwnProto(record, schema) {
+  const descriptor = Object.getOwnPropertyDescriptor(record, "__proto__");
+  if (descriptor === undefined) return;
+  schema.parse(descriptor.value);
 }
 
 function safeRelative(rel) {

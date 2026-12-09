@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { z } from "zod";
 import { fixtureTestOptions, registerFixtures } from "../test-support/register-fixtures.mjs";
 
 const mode = { mode: { "mise.toml": 0 } };
@@ -18,6 +19,43 @@ test("a mode case is skipped when reads cannot be denied", () => {
 
 test("a pending case stays a todo when it has no mode", () => {
   assert.deepEqual(fixtureTestOptions({ pending: "NON-139" }, false), { todo: true });
+});
+
+test("a fixture file named __proto__ rejects a non-string body", () => {
+  assert.throws(
+    () =>
+      registerFixtures(
+        ["-e", ""],
+        [
+          {
+            name: "bad proto body",
+            files: JSON.parse('{"__proto__":1}'),
+            status: 0,
+            stderr: "",
+          },
+        ],
+      ),
+    (error) => error instanceof z.ZodError,
+  );
+});
+
+test("a fixture file named __proto__ rejects a mode other than 0", () => {
+  assert.throws(
+    () =>
+      registerFixtures(
+        ["-e", ""],
+        [
+          {
+            name: "bad proto mode",
+            files: protoFiles,
+            mode: JSON.parse('{"__proto__":7}'),
+            status: 0,
+            stderr: "",
+          },
+        ],
+      ),
+    (error) => error instanceof z.ZodError,
+  );
 });
 
 test("a pending mode case keeps its todo and records the skip", () => {
