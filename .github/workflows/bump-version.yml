@@ -10,6 +10,7 @@ on:
         options:
           - check-exact-versions
           - check-lockfiles
+          - check-max-lines
           - check-minimum-release-age
       part:
         description: Semver part

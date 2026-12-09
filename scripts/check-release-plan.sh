@@ -2,8 +2,9 @@
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)
+tools=$(node "$root/scripts/check-bump-tools.mjs")
 
-for tool in check-exact-versions check-lockfiles check-minimum-release-age; do
+while IFS= read -r tool; do
 	version=$(node "$root/scripts/read-package-version.ts" "$root/packages/$tool/package.json")
 	tag="${tool}-v${version}"
 	plan=$(sh "$root/scripts/plan-release.sh" "$tag")
@@ -14,4 +15,6 @@ for tool in check-exact-versions check-lockfiles check-minimum-release-age; do
 		exit 1
 		;;
 	esac
-done
+done <<EOF
+$tools
+EOF
