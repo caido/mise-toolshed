@@ -3,7 +3,7 @@
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)
-# shellcheck disable=SC1091
+# shellcheck source=SCRIPTDIR/../semgrep/env.sh
 . "$root/.mise/semgrep/env.sh"
 cd "$root"
 uv sync --project "$semgrep_project" --frozen --no-install-project
