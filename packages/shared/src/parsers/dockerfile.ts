@@ -1,4 +1,4 @@
-import { parseStringList } from "../parse-unknown.js";
+import { parseStringList } from "./parse-unknown.js";
 import { installSites } from "../shell-commands.js";
 import { shellTokens } from "../shell-tokens.js";
 import type { ParsedFile, PinSite } from "../types.js";

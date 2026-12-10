@@ -1,5 +1,5 @@
 import { parse } from "smol-toml";
-import { parseRecord } from "../parse-unknown.js";
+import { parseRecord } from "./parse-unknown.js";
 
 export function parseToml(text: string): unknown {
   return parse(text);

@@ -1,4 +1,4 @@
-import { parseString } from "../parse-unknown.js";
+import { parseString } from "./parse-unknown.js";
 import type { DependencySite, ParsedFile, PinSite } from "../types.js";
 import { unreadable } from "../unreadable-file.js";
 import { getTomlKeyLine, isTomlTable, parseToml } from "./toml.js";

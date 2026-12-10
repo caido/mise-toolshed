@@ -1,4 +1,4 @@
-import { parseRecord, parseString } from "../parse-unknown.js";
+import { parseRecord, parseString } from "./parse-unknown.js";
 import { installSites } from "../shell-commands.js";
 import type { ParsedFile, PinSite } from "../types.js";
 import { unreadable } from "../unreadable-file.js";

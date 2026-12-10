@@ -1,4 +1,4 @@
-import { parseFiniteNumber, parseString } from "../parse-unknown.js";
+import { parseFiniteNumber, parseString } from "./parse-unknown.js";
 import type { ParsedFile, PinSite, PluginSite, ToolSite } from "../types.js";
 import { unreadable } from "../unreadable-file.js";
 import { getTomlKeyLine, isTomlTable, parseToml } from "./toml.js";

@@ -1,4 +1,4 @@
-import { parseString } from "../../shared/src/parse-unknown.js";
+import { parseString } from "../../shared/src/parsers/parse-unknown.js";
 import { getTomlKeyLine, isTomlTable, parseToml } from "../../shared/src/parsers/toml.js";
 import { parseYamlKey, yamlScalar } from "../../shared/src/parsers/yaml.js";
 import type { Finding } from "../../shared/src/types.js";
