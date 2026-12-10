@@ -233,5 +233,17 @@
     "status": 0,
     "stdout": "",
     "stderr": ""
+  },
+  {
+    "name": "fail: a pyproject under .mise/locks is ignored and one elsewhere is reported",
+    "files": {
+      ".mise/locks/semgrep/1.188.0/pyproject.toml": "[project]\nname = \"mise-pypi-tool-environment\"\n",
+      ".mise/locks/tool/uv.toml": "package = false\n",
+      ".mise/locks/mise.toml": "[tools]\nnode = \"24.22.0\"\n",
+      "project/pyproject.toml": "[project]\nname = \"demo\"\n"
+    },
+    "status": 1,
+    "stdout": ".mise/locks/mise.toml:1: minimum_release_age is not set\nproject/pyproject.toml:1: exclude-newer is not set\n",
+    "stderr": ""
   }
 ]

@@ -49,7 +49,7 @@ These names are not mise files: `.mise.toml`, `mise.local.toml`, `.config/mise/c
 
 ### uv config
 
-Any file named `pyproject.toml` or `uv.toml`, at any depth. Each file is judged on its own text. A value in one file does not cover the other. `uv.lock` is not read. An `exclude-newer` timestamp in `uv.lock` is not a finding.
+Any file named `pyproject.toml` or `uv.toml`, at any depth, except a file under `.mise/locks/`, which mise generates. Each file is judged on its own text. A value in one file does not cover the other. `uv.lock` is not read. An `exclude-newer` timestamp in `uv.lock` is not a finding.
 
 `uv.toml` whose parent directory is `.mise` is also a mise config. It keeps the mise rule above and this uv rule. `pyproject.toml` is not a mise config.
 
