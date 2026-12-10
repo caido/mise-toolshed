@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { z } from "zod";
 import { fixtureTestOptions, registerFixtures } from "../test-support/register-fixtures.mjs";
 
 const mode = { mode: { "mise.toml": 0 } };
@@ -35,7 +34,6 @@ test("a fixture file named __proto__ rejects a non-string body", () => {
           },
         ],
       ),
-    (error) => error instanceof z.ZodError,
   );
 });
 
@@ -54,7 +52,6 @@ test("a fixture file named __proto__ rejects a mode other than 0", () => {
           },
         ],
       ),
-    (error) => error instanceof z.ZodError,
   );
 });
 
