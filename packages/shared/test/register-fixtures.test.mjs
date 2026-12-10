@@ -21,37 +21,35 @@ test("a pending case stays a todo when it has no mode", () => {
 });
 
 test("a fixture file named __proto__ rejects a non-string body", () => {
-  assert.throws(
-    () =>
-      registerFixtures(
-        ["-e", ""],
-        [
-          {
-            name: "bad proto body",
-            files: JSON.parse('{"__proto__":1}'),
-            status: 0,
-            stderr: "",
-          },
-        ],
-      ),
+  assert.throws(() =>
+    registerFixtures(
+      ["-e", ""],
+      [
+        {
+          name: "bad proto body",
+          files: JSON.parse('{"__proto__":1}'),
+          status: 0,
+          stderr: "",
+        },
+      ],
+    ),
   );
 });
 
 test("a fixture file named __proto__ rejects a mode other than 0", () => {
-  assert.throws(
-    () =>
-      registerFixtures(
-        ["-e", ""],
-        [
-          {
-            name: "bad proto mode",
-            files: protoFiles,
-            mode: JSON.parse('{"__proto__":7}'),
-            status: 0,
-            stderr: "",
-          },
-        ],
-      ),
+  assert.throws(() =>
+    registerFixtures(
+      ["-e", ""],
+      [
+        {
+          name: "bad proto mode",
+          files: protoFiles,
+          mode: JSON.parse('{"__proto__":7}'),
+          status: 0,
+          stderr: "",
+        },
+      ],
+    ),
   );
 });
 
