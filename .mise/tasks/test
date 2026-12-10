@@ -1,6 +1,6 @@
 #!/bin/sh
 #MISE description="Build packages and run tests"
-#MISE depends=["build", "install-semgrep"]
+#MISE depends=["build"]
 set -eu
 
 pnpm -r --if-present test

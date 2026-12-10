@@ -1,9 +1,0 @@
-#!/bin/sh
-#MISE description="Install semgrep from the lockfile"
-set -eu
-
-root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)
-# shellcheck source=SCRIPTDIR/../semgrep/env.sh
-. "$root/.mise/semgrep/env.sh"
-cd "$root"
-uv sync --project "$semgrep_project" --frozen --no-install-project

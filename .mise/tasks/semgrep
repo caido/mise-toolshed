@@ -1,11 +1,8 @@
 #!/bin/sh
 #MISE description="Report a runtime typeof check under packages/"
-#MISE depends=["install-semgrep"]
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)
-# shellcheck source=SCRIPTDIR/../semgrep/env.sh
-. "$root/.mise/semgrep/env.sh"
 target=${1:-"$root/packages"}
 case $target in
 /*) ;;
@@ -13,4 +10,4 @@ case $target in
 esac
 
 cd "$root"
-uv run --project "$semgrep_project" --no-sync --offline semgrep scan --metrics=off --disable-version-check --error --config "$root/semgrep/no-runtime-typeof.yaml" "$target"
+semgrep scan --metrics=off --disable-version-check --error --config "$root/semgrep/no-runtime-typeof.yaml" "$target"
