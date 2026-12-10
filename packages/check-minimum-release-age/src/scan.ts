@@ -35,7 +35,7 @@ function walk(cwd: string, directory: string, mise: MiseText[]): readonly Findin
     if (!entry.isFile()) return [];
     const relative = path.relative(cwd, full).split(path.sep).join("/");
     const uvKind = uvFileKind(entry.name);
-    if (uvKind !== undefined && isMiseGeneratedUvConfig(relative)) return [];
+    const generated = uvKind !== undefined && isMiseGeneratedUvConfig(full);
     if (entry.name !== PNPM_WORKSPACE && uvKind === undefined && classify(relative) !== "mise") {
       return [];
     }
@@ -44,6 +44,7 @@ function walk(cwd: string, directory: string, mise: MiseText[]): readonly Findin
       if (entry.name === PNPM_WORKSPACE) return judgePnpmWorkspace(relative, text);
       if (uvKind !== undefined) {
         if (classify(relative) === "mise") mise.push({ path: relative, text });
+        if (generated) return [];
         return judgeUvFile(relative, text, uvKind);
       }
       mise.push({ path: relative, text });
@@ -60,8 +61,8 @@ function uvFileKind(name: string): UvFileKind | undefined {
   return undefined;
 }
 
-function isMiseGeneratedUvConfig(relative: string): boolean {
-  const parts = relative.split("/");
+function isMiseGeneratedUvConfig(full: string): boolean {
+  const parts = path.resolve(full).split(path.sep);
   for (let index = 0; index < parts.length - 2; index++) {
     if (parts[index] === ".mise" && parts[index + 1] === "locks") return true;
   }

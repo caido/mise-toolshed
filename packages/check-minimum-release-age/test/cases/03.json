@@ -235,6 +235,15 @@
     "stderr": ""
   },
   {
+    "name": "fail: a uv.toml under .mise/locks keeps the mise check",
+    "files": {
+      ".mise/locks/tool/.mise/uv.toml": "package = false\n"
+    },
+    "status": 1,
+    "stdout": ".mise/locks/tool/.mise/uv.toml:1: minimum_release_age is not set\n",
+    "stderr": ""
+  },
+  {
     "name": "fail: a pyproject under .mise/locks is ignored and one elsewhere is reported",
     "files": {
       ".mise/locks/semgrep/1.188.0/pyproject.toml": "[project]\nname = \"mise-pypi-tool-environment\"\n",

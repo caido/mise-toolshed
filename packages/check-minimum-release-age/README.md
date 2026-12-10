@@ -49,9 +49,9 @@ These names are not mise files: `.mise.toml`, `mise.local.toml`, `.config/mise/c
 
 ### uv config
 
-Any file named `pyproject.toml` or `uv.toml`, at any depth, except a file under `.mise/locks/`, which mise generates. Each file is judged on its own text. A value in one file does not cover the other. `uv.lock` is not read. An `exclude-newer` timestamp in `uv.lock` is not a finding.
+Any file named `pyproject.toml` or `uv.toml`, at any depth, except a file under `.mise/locks/`, which mise generates. The exception uses the file's path, so a scan started inside `.mise/locks/` still skips that file. Each file is judged on its own text. A value in one file does not cover the other. `uv.lock` is not read. An `exclude-newer` timestamp in `uv.lock` is not a finding.
 
-`uv.toml` whose parent directory is `.mise` is also a mise config. It keeps the mise rule above and this uv rule. `pyproject.toml` is not a mise config.
+`uv.toml` whose parent directory is `.mise` is also a mise config. It keeps the mise rule above. A file under `.mise/locks/` skips only the uv rule. `pyproject.toml` is not a mise config.
 
 In `pyproject.toml`, the required `exclude-newer` is a TOML string under `[tool.uv]`, or `tool.uv.exclude-newer` before the first table, or `uv.exclude-newer` under `[tool]`. `[tool."uv"]` is that table. `["tool.uv"]` is one key and is not. In `uv.toml`, the required `exclude-newer` is a TOML string before the first table. A missing key is `exclude-newer is not set` on line 1. A repeated key makes the file invalid. Each element of an array table is its own key. A quoted assignment is one component, so `"tool.uv.exclude-newer"` is not the required key. A different dotted key is judged on its own, so `tool.uv.pip.exclude-newer` does not replace `tool.uv.exclude-newer`. An `exclude-newer` in another table, including `[tool.uv.pip]`, `[pip]`, an index table, and an inline table such as `pip = { exclude-newer = "1 day" }`, does not satisfy the required key. That assignment is still judged. Text inside a string or an array is not a setting. A backslash before a quote does not end a multiline basic string.
 
