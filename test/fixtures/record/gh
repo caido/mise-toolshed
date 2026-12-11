@@ -45,6 +45,10 @@ if [ "$cmd1" = "release" ] && [ "$cmd2" = "upload" ] && [ "${GH_UPLOAD_FAIL:-}" 
 	echo "upload failed" >&2
 	exit 1
 fi
+if [ "$cmd1" = "pr" ] && [ "$cmd2" = "create" ] && [ "${GH_PR_FAIL:-}" = "1" ]; then
+	echo "GitHub Actions is not permitted to create or approve pull requests" >&2
+	exit 1
+fi
 if [ "$cmd1" = "api" ]; then
 	if [ "$is_post" = "1" ]; then
 		if [ "${GH_TAG_EXISTS:-}" = "1" ]; then
