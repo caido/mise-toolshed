@@ -267,21 +267,24 @@ await test("mise installs check-exact-versions only when SHA256SUMS matches", as
   });
 
   await t.test("check-pins execs an existing install and does not install", async () => {
-    const rejected = run("mise", ["install", "toolshed:check-pins@1.0.0"], {
-      cwd: project,
-      env: {
-        ...miseEnv,
-        MISE_GITHUB_TOKEN: "bogus",
-        GITHUB_API_TOKEN: "bogus",
-        GITHUB_TOKEN: "bogus",
-        GH_TOKEN: "bogus",
-      },
-    });
-    assert.notEqual(rejected.status, 0);
-    assert.match(rejected.stderr, /check-pins is not installable/);
+    await writeFile(
+      path.join(releases, "check-pins-releases.json"),
+      `${JSON.stringify([{ tag_name: "check-pins-v1.0.0", draft: false, prerelease: false }])}\n`,
+    );
+    await writeFile(
+      path.join(project, "mise.toml"),
+      `[tools]\n"toolshed:check-exact-versions" = { version = "1.0.0", mirror = "${mirror.url}" }\n"toolshed:check-pins" = { version = "1.0.0", releases_url = "${mirror.url}/check-pins-releases.json" }\n`,
+    );
+    const rejectedCredential: NodeJS.ProcessEnv = {
+      ...miseEnv,
+      MISE_GITHUB_TOKEN: "bogus",
+      GITHUB_API_TOKEN: "bogus",
+      GITHUB_TOKEN: "bogus",
+      GH_TOKEN: "bogus",
+    };
     const install = run("mise", ["install", "toolshed:check-pins@1.0.0"], {
       cwd: project,
-      env: miseEnv,
+      env: rejectedCredential,
     });
     assert.notEqual(install.status, 0);
     assert.match(install.stderr, /check-pins is not installable/);
@@ -290,7 +293,10 @@ await test("mise installs check-exact-versions only when SHA256SUMS matches", as
 
     const exactWhere = stripTrailingNewlines(
       must(
-        run("mise", ["where", "toolshed:check-exact-versions"], { cwd: project, env: miseEnv }),
+        run("mise", ["where", "toolshed:check-exact-versions"], {
+          cwd: project,
+          env: rejectedCredential,
+        }),
         "mise where exact",
       ),
     );
@@ -304,10 +310,16 @@ await test("mise installs check-exact-versions only when SHA256SUMS matches", as
     const bin = path.join(binDir, "check-pins");
     await writeFile(bin, "#!/bin/sh\nprintf '1.0.0\\n'\n");
     await chmod(bin, 0o755);
-    await writeFile(path.join(project, "mise.toml"), '[tools]\n"toolshed:check-pins" = "1.0.0"\n');
+    await writeFile(
+      path.join(project, "mise.toml"),
+      `[tools]\n"toolshed:check-pins" = { version = "1.0.0", releases_url = "${mirror.url}/check-pins-releases.json" }\n`,
+    );
     const version = stripTrailingNewlines(
       must(
-        run("mise", ["exec", "--", "check-pins", "--version"], { cwd: project, env: miseEnv }),
+        run("mise", ["exec", "--", "check-pins", "--version"], {
+          cwd: project,
+          env: rejectedCredential,
+        }),
         "legacy exec",
       ),
     );
