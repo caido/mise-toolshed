@@ -196,6 +196,11 @@ await test("the release workflow publishes a merged bump and still publishes a t
   assert.match(workflow, /sh scripts\/export-release-plan\.sh/);
   assert.match(workflow, /github\.event_name != 'push'/);
   assert.match(workflow, /github\.event\.pull_request\.merged == true/);
+  assert.match(workflow, /format\('release-merge-\{0\}', github\.event\.pull_request\.number\)/);
+  assert.match(
+    workflow,
+    /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' && github\.event\.action != 'closed' \}\}/,
+  );
   assert.doesNotMatch(workflow, /branches:\n {4}- main/);
 });
 
