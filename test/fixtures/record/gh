@@ -45,7 +45,25 @@ if [ "$cmd1" = "release" ] && [ "$cmd2" = "upload" ] && [ "${GH_UPLOAD_FAIL:-}" 
 	echo "upload failed" >&2
 	exit 1
 fi
+if [ "$cmd1" = "pr" ] && [ "$cmd2" = "create" ] && [ "${GH_PR_FAIL:-}" = "1" ]; then
+	echo "GitHub Actions is not permitted to create or approve pull requests" >&2
+	exit 1
+fi
 if [ "$cmd1" = "api" ]; then
+	pulls=0
+	for arg in "$@"; do
+		case $arg in
+		*/commits/*/pulls) pulls=1 ;;
+		esac
+	done
+	if [ "$pulls" = "1" ]; then
+		if [ -n "${GH_COMMIT_PULLS:-}" ]; then
+			printf '%s\n' "$GH_COMMIT_PULLS"
+		else
+			printf '[]\n'
+		fi
+		exit 0
+	fi
 	if [ "$is_post" = "1" ]; then
 		if [ "${GH_TAG_EXISTS:-}" = "1" ]; then
 			echo "Reference already exists" >&2
