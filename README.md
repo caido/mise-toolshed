@@ -36,6 +36,8 @@ What `check-exact-versions` flags is in [packages/check-exact-versions/README.md
 
 ## Publish a release
 
+Dispatch Bump version, merge the pull request, then dispatch Release.
+
 On the default branch, dispatch Bump version. Choose `tool` from `check-exact-versions`, `check-lockfiles`, `check-max-lines`, or `check-minimum-release-age`, and choose `part` of `major`, `minor`, or `patch`. The workflow pushes branch `bump/<tool>-v<version>` and opens a pull request into the default branch.
 
 ```bash
@@ -48,11 +50,9 @@ Start Validate on that branch. The pull request shows a status for each Validate
 gh workflow run validate.yml --ref bump/check-exact-versions-v1.0.1
 ```
 
-Merge the pull request. The merge creates the tag `<tool>-v<version>` on the default branch and uploads `<tool>.mjs` and `SHA256SUMS`.
+Merge the pull request.
 
-Merging a pull request from any other branch does not create a tag or a release.
-
-You can still publish from the Release workflow on the default branch. Choose the same `tool`. The workflow creates the tag `<tool>-v<version>` and uploads `<tool>.mjs` and `SHA256SUMS`.
+On the default branch, dispatch Release. Choose the same `tool`. The workflow creates the tag `<tool>-v<version>` and uploads `<tool>.mjs` and `SHA256SUMS`.
 
 ```bash
 gh workflow run release.yml --ref main -f tool=check-exact-versions

@@ -16,7 +16,6 @@
   "include": [
     "scripts/bump-package-version.ts",
     "scripts/read-package-version.ts",
-    "scripts/select-bump-pull.ts",
     "scripts/tool-version.d.ts",
     "test/**/*.ts",
     "packages/shared/src/**/*.ts",

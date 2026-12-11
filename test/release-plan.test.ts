@@ -366,24 +366,6 @@ await test("create-release-tag posts the ref and does not update an existing tag
   ]);
 
   await writeFile(record, "");
-  const overridden = run("sh", [createTagScript], {
-    env: { ...env, RELEASE_SHA: "b".repeat(40) },
-  });
-  assert.equal(overridden.status, 0, overridden.stderr);
-  assert.deepEqual(recordLines(await readFile(record, "utf8")), [
-    [
-      "api",
-      "--method",
-      "POST",
-      "repos/caido/mise-toolshed/git/refs",
-      "-f",
-      "ref=refs/tags/check-exact-versions-v1.0.0",
-      "-f",
-      `sha=${"b".repeat(40)}`,
-    ],
-  ]);
-
-  await writeFile(record, "");
   const exists = run("sh", [createTagScript], { env: { ...env, GH_TAG_EXISTS: "1" } });
   assert.notEqual(exists.status, 0);
   assert.match(exists.stderr, /Reference already exists/);

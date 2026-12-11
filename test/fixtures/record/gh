@@ -50,21 +50,6 @@ if [ "$cmd1" = "pr" ] && [ "$cmd2" = "create" ] && [ "${GH_PR_FAIL:-}" = "1" ]; 
 	exit 1
 fi
 if [ "$cmd1" = "api" ]; then
-	pull=0
-	for arg in "$@"; do
-		case $arg in
-		*/commits/*/pulls) ;;
-		*/pulls/[0-9]*) pull=1 ;;
-		esac
-	done
-	if [ "$pull" = "1" ]; then
-		if [ -n "${GH_PULL_JSON:-}" ]; then
-			printf '%s\n' "$GH_PULL_JSON"
-		else
-			printf '%s\n' '{"merge_commit_sha":null}'
-		fi
-		exit 0
-	fi
 	if [ "$is_post" = "1" ]; then
 		if [ "${GH_TAG_EXISTS:-}" = "1" ]; then
 			echo "Reference already exists" >&2
