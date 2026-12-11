@@ -24,9 +24,10 @@ jobs:
           persist-credentials: false
 
       - name: Install mise
-        uses: caido/action-mise-action@5ac50f778e26fac95da98d50503682459e86d566 # v3.2.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Typecheck
         run: mise run typecheck
@@ -41,12 +42,31 @@ jobs:
           persist-credentials: false
 
       - name: Install mise
-        uses: caido/action-mise-action@5ac50f778e26fac95da98d50503682459e86d566 # v3.2.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Lint
         run: mise run lint
+
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Install mise
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
+
+      - name: Semgrep
+        run: mise run semgrep
 
   build:
     name: Build
@@ -58,9 +78,10 @@ jobs:
           persist-credentials: false
 
       - name: Install mise
-        uses: caido/action-mise-action@5ac50f778e26fac95da98d50503682459e86d566 # v3.2.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Build
         run: mise run build
@@ -75,9 +96,10 @@ jobs:
           persist-credentials: false
 
       - name: Install mise
-        uses: caido/action-mise-action@5ac50f778e26fac95da98d50503682459e86d566 # v3.2.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Test
         run: mise run test
@@ -92,9 +114,10 @@ jobs:
           persist-credentials: false
 
       - name: Install mise
-        uses: caido/action-mise-action@5ac50f778e26fac95da98d50503682459e86d566 # v3.2.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Format
         run: mise run format
@@ -115,10 +138,11 @@ jobs:
           persist-credentials: false
 
       - name: Install mise
-        uses: caido/action-mise-action@5ac50f778e26fac95da98d50503682459e86d566 # v3.2.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
           install: false
+          cache: false
 
       - name: List versions
         run: node test/plugin/ls-remote.mjs
@@ -171,9 +195,10 @@ jobs:
           persist-credentials: false
 
       - name: Install mise
-        uses: caido/action-mise-action@5ac50f778e26fac95da98d50503682459e86d566 # v3.2.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Install dependencies
         run: mise exec -- pnpm install --frozen-lockfile
@@ -197,9 +222,10 @@ jobs:
           persist-credentials: false
 
       - name: Install mise
-        uses: caido/action-mise-action@5ac50f778e26fac95da98d50503682459e86d566 # v3.2.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Install dependencies
         run: mise exec -- pnpm install --frozen-lockfile

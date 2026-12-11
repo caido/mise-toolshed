@@ -43,6 +43,22 @@ test.skipIf(!canDenyRead)(
   },
 );
 
+test("a scan inside .mise/locks skips the generated pyproject and keeps a relative mise finding", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "release-age-locks-"));
+  const lockDir = path.join(dir, ".mise", "locks", "semgrep", "1.188.0");
+  try {
+    await mkdir(path.join(lockDir, ".mise"), { recursive: true });
+    await writeFile(path.join(lockDir, "pyproject.toml"), '[project]\nname = "demo"\n');
+    await writeFile(path.join(lockDir, ".mise", "uv.toml"), "package = false\n");
+    const result = spawnSync(process.execPath, [bundle], { cwd: lockDir, encoding: "utf8" });
+    assert.equal(result.stderr, "");
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.equal(result.stdout, ".mise/uv.toml:1: minimum_release_age is not set\n");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("the repo root is clean", () => {
   const result = spawnSync(process.execPath, [bundle], { cwd: repoRoot, encoding: "utf8" });
   assert.equal(result.status, 0, result.stdout + result.stderr);

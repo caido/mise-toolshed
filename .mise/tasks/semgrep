@@ -1,0 +1,13 @@
+#!/bin/sh
+#MISE description="Report a runtime typeof check under packages/"
+set -eu
+
+root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)
+target=${1:-"$root/packages"}
+case $target in
+/*) ;;
+*) target="$root/$target" ;;
+esac
+
+cd "$root"
+semgrep scan --metrics=off --disable-version-check --error --config "$root/semgrep/no-runtime-typeof.yaml" "$target"

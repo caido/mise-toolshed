@@ -1,7 +1,8 @@
-import { jsonKeyLines, parseJson } from "./json.js";
+import { parseRecord, parseString } from "./parse-unknown.js";
 import { installSites } from "../shell-commands.js";
 import type { ParsedFile, PinSite } from "../types.js";
 import { unreadable } from "../unreadable-file.js";
+import { jsonKeyLines, parseJson } from "./json.js";
 
 export function parsePackageJson(relativePath: string, text: string): ParsedFile {
   let parsed: unknown;
@@ -10,47 +11,48 @@ export function parsePackageJson(relativePath: string, text: string): ParsedFile
   } catch {
     return unreadable(relativePath, "package-json");
   }
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return unreadable(relativePath, "package-json");
-  }
+  const record = parseRecord(parsed);
+  if (record === undefined) return unreadable(relativePath, "package-json");
   const lines = jsonKeyLines(text);
   if (lines === undefined) return unreadable(relativePath, "package-json");
-  const record = parsed as Record<string, unknown>;
-  if ("packageManager" in record && typeof record.packageManager !== "string") {
+  if ("packageManager" in record && parseString(record.packageManager) === undefined) {
     return unreadable(relativePath, "package-json");
   }
   const sites: PinSite[] = [];
   for (const section of ["dependencies", "devDependencies", "optionalDependencies"]) {
-    const value = record[section];
-    if (value === null || typeof value !== "object" || Array.isArray(value)) continue;
-    for (const [name, spec] of Object.entries(value)) {
-      if (typeof spec !== "string") continue;
+    const sectionRecord = parseRecord(record[section]);
+    if (sectionRecord === undefined) continue;
+    for (const [name, spec] of Object.entries(sectionRecord)) {
+      const specText = parseString(spec);
+      if (specText === undefined) continue;
       sites.push({
         kind: "dependency",
         family: "npm",
         name,
-        spec,
+        spec: specText,
         path: relativePath,
         line: lines.get(`${section}\0${name}`) ?? 1,
       });
     }
   }
-  if (typeof record.packageManager === "string") {
+  const packageManager = parseString(record.packageManager);
+  if (packageManager !== undefined) {
     sites.push({
       kind: "dependency",
       family: "package-manager",
       name: "packageManager",
-      spec: record.packageManager,
+      spec: packageManager,
       path: relativePath,
       line: lines.get("packageManager") ?? 1,
     });
   }
-  const scripts = record.scripts;
-  if (scripts !== null && typeof scripts === "object" && !Array.isArray(scripts)) {
+  const scripts = parseRecord(record.scripts);
+  if (scripts !== undefined) {
     for (const [name, command] of Object.entries(scripts)) {
-      if (typeof command !== "string") continue;
+      const commandText = parseString(command);
+      if (commandText === undefined) continue;
       const line = lines.get(`scripts\0${name}`) ?? 1;
-      sites.push(...installSites(relativePath, line, command, [], true));
+      sites.push(...installSites(relativePath, line, commandText, [], true));
     }
   }
   return { sites, miseUvLocked: false, npmrcFrozen: false };

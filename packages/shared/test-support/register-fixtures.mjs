@@ -5,6 +5,7 @@ import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test as base } from "vitest";
+import { z } from "zod";
 
 const pendingIssues = new Set(["NON-139", "NON-142", "NON-135"]);
 const canDenyRead = process.platform !== "win32" && process.getuid?.() !== 0;
@@ -28,30 +29,39 @@ export function fixtureTestOptions(item, readsCanBeDenied = canDenyRead) {
   return options;
 }
 
-function assertCase(item) {
-  assert.equal(typeof item.name, "string");
-  assert.equal(item.name.length > 0, true);
-  assert.equal(item.pending === undefined || pendingIssues.has(item.pending), true);
-  if (item.pending !== undefined) {
-    assert.equal(item.name.startsWith(`pending ${item.pending}:`), true);
+const fixtureCase = z.object({
+  name: z.string().min(1),
+  pending: z.string().optional(),
+  files: z.record(z.string(), z.string()),
+  mode: z.record(z.string(), z.literal(0)).optional(),
+  status: z.union([z.literal(0), z.literal(1)]),
+  stdout: z.string().optional(),
+  stderr: z.string(),
+  args: z.array(z.string()).optional(),
+});
+
+function parseFixtureCase(item) {
+  const parsed = fixtureCase.parse(item);
+  assert.equal(parsed.pending === undefined || pendingIssues.has(parsed.pending), true);
+  if (parsed.pending !== undefined) {
+    assert.equal(parsed.name.startsWith(`pending ${parsed.pending}:`), true);
   }
-  assert.ok(item.files !== null && typeof item.files === "object" && !Array.isArray(item.files));
-  for (const [rel, text] of Object.entries(item.files)) {
-    assert.equal(typeof text, "string", rel);
+  // Zod's record output drops an own "__proto__" key and does not check its value.
+  parseOwnProto(item.files, z.string());
+  if (item.mode !== undefined) parseOwnProto(item.mode, z.literal(0));
+  for (const rel of Object.keys(item.files)) {
     assert.equal(safeRelative(rel), true, rel);
   }
-  const mode = item.mode ?? {};
-  assert.ok(mode !== null && typeof mode === "object" && !Array.isArray(mode));
-  for (const [rel, bits] of Object.entries(mode)) {
-    assert.equal(typeof item.files[rel], "string", rel);
-    assert.equal(bits, 0, rel);
+  for (const rel of Object.keys(item.mode ?? {})) {
+    assert.equal(Object.hasOwn(item.files, rel), true, rel);
   }
-  assert.ok(item.status === 0 || item.status === 1);
-  assert.equal(item.stdout === undefined || typeof item.stdout === "string", true);
-  assert.equal(typeof item.stderr, "string");
-  const args = item.args ?? [];
-  assert.ok(Array.isArray(args));
-  for (const arg of args) assert.equal(typeof arg, "string");
+  return item;
+}
+
+function parseOwnProto(record, schema) {
+  const descriptor = Object.getOwnPropertyDescriptor(record, "__proto__");
+  if (descriptor === undefined) return;
+  schema.parse(descriptor.value);
 }
 
 function safeRelative(rel) {
@@ -95,20 +105,20 @@ export function getCases(directory) {
 export function registerFixtures(command, cases) {
   const names = new Set();
   for (const item of cases) {
-    assertCase(item);
-    assert.equal(names.has(item.name), false, item.name);
-    names.add(item.name);
-    const options = fixtureTestOptions(item);
-    if (typeof options.skip === "string") {
+    const parsed = parseFixtureCase(item);
+    assert.equal(names.has(parsed.name), false, parsed.name);
+    names.add(parsed.name);
+    const options = fixtureTestOptions(parsed);
+    if (Object.hasOwn(options, "skip")) {
       const reason = options.skip;
-      test(item.name, ({ skip }) => {
+      test(parsed.name, ({ skip }) => {
         skip(reason);
       });
     } else if (options.todo) {
-      test.todo(item.name);
+      test.todo(parsed.name);
     } else {
-      test(item.name, async ({ fixtureDir }) => {
-        assertResult(item, await scanIn(fixtureDir, command, item));
+      test(parsed.name, async ({ fixtureDir }) => {
+        assertResult(parsed, await scanIn(fixtureDir, command, parsed));
       });
     }
   }

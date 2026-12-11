@@ -36,9 +36,10 @@ jobs:
           persist-credentials: false
 
       - name: Install mise
-        uses: caido/action-mise-action@5ac50f778e26fac95da98d50503682459e86d566 # v3.2.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Plan test tag
         run: mise exec -- sh scripts/check-release-plan.sh
@@ -71,9 +72,10 @@ jobs:
           persist-credentials: false
 
       - name: Install mise
-        uses: caido/action-mise-action@5ac50f778e26fac95da98d50503682459e86d566 # v3.2.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Plan tag push
         id: tag
@@ -105,9 +107,10 @@ jobs:
           persist-credentials: false
 
       - name: Install mise
-        uses: caido/action-mise-action@5ac50f778e26fac95da98d50503682459e86d566 # v3.2.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: ${{ vars.CI__MISE_VERSION }}
+          cache: false
 
       - name: Install dependencies
         run: mise exec -- pnpm install --frozen-lockfile

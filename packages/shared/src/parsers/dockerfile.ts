@@ -1,7 +1,8 @@
-import { parseJson } from "./json.js";
+import { parseStringList } from "./parse-unknown.js";
 import { installSites } from "../shell-commands.js";
 import { shellTokens } from "../shell-tokens.js";
 import type { ParsedFile, PinSite } from "../types.js";
+import { parseJson } from "./json.js";
 
 export function parseDockerfile(relativePath: string, text: string): ParsedFile {
   const sites: PinSite[] = [];
@@ -56,10 +57,9 @@ function fromImage(args: string): { reference: string; stage?: string } | undefi
 
 function execForm(text: string): string | undefined {
   try {
-    const parsed = parseJson(text);
-    if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === "string"))
-      return undefined;
-    return parsed.join(" ");
+    const items = parseStringList(parseJson(text));
+    if (items === undefined) return undefined;
+    return items.join(" ");
   } catch {
     return undefined;
   }

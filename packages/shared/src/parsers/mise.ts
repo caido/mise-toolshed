@@ -1,6 +1,7 @@
-import { getTomlKeyLine, isTomlTable, parseToml } from "./toml.js";
+import { parseFiniteNumber, parseString } from "./parse-unknown.js";
 import type { ParsedFile, PinSite, PluginSite, ToolSite } from "../types.js";
 import { unreadable } from "../unreadable-file.js";
+import { getTomlKeyLine, isTomlTable, parseToml } from "./toml.js";
 
 export function parseMise(relativePath: string, text: string): ParsedFile {
   let document: unknown;
@@ -38,7 +39,8 @@ function toolSites(
   text: string,
   relativePath: string,
 ): readonly ToolSite[] | undefined {
-  if (typeof value === "string") return [namedTool(name, value, text, relativePath)];
+  const version = parseString(value);
+  if (version !== undefined) return [namedTool(name, version, text, relativePath)];
   if (isTomlTable(value)) return tableTool(name, value, text, relativePath);
   if (Array.isArray(value)) {
     const sites: ToolSite[] = [];
@@ -83,8 +85,11 @@ function pushPlugins(
   if (!isTomlTable(value)) return false;
   for (const name of Object.keys(value)) {
     const plugin = value[name];
-    if (typeof plugin === "string") {
-      sites.push(pluginSite(name, plugin, relativePath, getTomlKeyLine(text, name, "[plugins]")));
+    const pluginText = parseString(plugin);
+    if (pluginText !== undefined) {
+      sites.push(
+        pluginSite(name, pluginText, relativePath, getTomlKeyLine(text, name, "[plugins]")),
+      );
       continue;
     }
     if (isTomlTable(plugin)) {
@@ -111,7 +116,9 @@ function pluginSite(name: string, text: string, relativePath: string, line: numb
 }
 
 function toolText(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  const text = parseString(value);
+  if (text !== undefined) return text;
+  const number = parseFiniteNumber(value);
+  if (number !== undefined) return String(number);
   return "";
 }
