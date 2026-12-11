@@ -192,6 +192,10 @@ await test("the release workflow publishes a merged bump and still publishes a t
   const workflow = await readFile(path.join(repoRoot, ".github/workflows/release.yml"), "utf8");
   assert.match(workflow, /types: \[opened, synchronize, reopened, closed\]/);
   assert.match(workflow, /sh scripts\/plan-merged-release\.sh resolve/);
+  const plan = workflow.slice(workflow.indexOf("name: Plan release"));
+  const installAt = plan.indexOf("pnpm install --frozen-lockfile");
+  const resolveAt = plan.indexOf("plan-merged-release.sh resolve");
+  assert.ok(installAt >= 0 && installAt < resolveAt, plan);
   assert.match(workflow, /sh scripts\/plan-merged-release\.sh confirm/);
   assert.match(workflow, /sh scripts\/export-release-plan\.sh/);
   assert.match(workflow, /github\.event_name != 'push'/);

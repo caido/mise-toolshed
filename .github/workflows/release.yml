@@ -96,6 +96,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: mise exec -- sh scripts/plan-dispatch.sh
 
+      - name: Install dependencies
+        if: github.event_name == 'pull_request'
+        run: mise exec -- pnpm install --frozen-lockfile
+
       - name: Plan merged bump
         id: merge
         if: github.event_name == 'pull_request'
