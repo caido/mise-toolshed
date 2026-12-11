@@ -4,7 +4,7 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { parseMergedPulls } from "../scripts/select-bump-pull.ts";
+import { parseMergedPulls, parsePullMergeSha } from "../scripts/select-bump-pull.ts";
 import { repoRoot, run } from "./run.ts";
 
 const planScript = path.join(repoRoot, "scripts/plan-merged-release.sh");
@@ -56,6 +56,14 @@ await test("parseMergedPulls skips other branches and publishes one bump branch"
     kind: "reject",
     message: "invalid pull list",
   });
+  assert.deepEqual(parsePullMergeSha({ merge_commit_sha: null }), {
+    kind: "reject",
+    message: "merge commit is missing",
+  });
+  assert.deepEqual(parsePullMergeSha({ merge_commit_sha: "A".repeat(40) }), {
+    kind: "sha",
+    sha: "a".repeat(40),
+  });
 });
 
 await test("select-bump-pull reads the pull list on stdin", () => {
@@ -78,49 +86,76 @@ await test("select-bump-pull reads the pull list on stdin", () => {
 
 await test("a merged non-bump pull request releases nothing", async () => {
   const { output, record } = await outputFiles();
-  const result = run("sh", [planScript], {
+  const result = run("sh", [planScript, "resolve"], {
     env: planEnv(output, record, {
-      GH_COMMIT_PULLS: JSON.stringify([pull("feature/docs", "main", "2026-12-11T00:00:00Z")]),
+      HEAD_REF: "feature/docs",
+      BASE_REF: "main",
+      PR_NUMBER: "4",
     }),
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /publishing nothing/);
+  assert.match(result.stdout, /pull request 4 releases nothing/);
   assert.equal(await readFile(output, "utf8"), "action=skip\n");
-  assert.deepEqual(recordLines(await readFile(record, "utf8")), [
-    ["api", "repos/caido/mise-toolshed/commits/abc123/pulls"],
-  ]);
+  assert.equal(await readFile(record, "utf8"), "");
 });
 
-await test("a merged bump pull request plans the package tag", async () => {
+await test("a merged bump pull request reads the pull request merge commit", async () => {
   const version = packageVersion();
-  const tag = `check-exact-versions-v${version}`;
+  const sha = "a".repeat(40);
   const { output, record } = await outputFiles();
-  const result = run("sh", [planScript], {
+  const resolved = run("sh", [planScript, "resolve"], {
     env: planEnv(output, record, {
-      GH_COMMIT_PULLS: JSON.stringify([
-        pull(`bump/check-exact-versions-v${version}`, "main", "2026-12-11T00:00:00Z"),
-      ]),
+      HEAD_REF: `bump/check-exact-versions-v${version}`,
+      BASE_REF: "main",
+      PR_NUMBER: "12",
+      GH_PULL_JSON: JSON.stringify({ merge_commit_sha: sha }),
     }),
   });
-  assert.equal(result.status, 0, result.stderr);
+  assert.equal(resolved.status, 0, resolved.stderr);
+  assert.equal(
+    await readFile(output, "utf8"),
+    `action=ready\ntool=check-exact-versions\nversion=${version}\nsha=${sha}\n`,
+  );
+  assert.deepEqual(recordLines(await readFile(record, "utf8")), [
+    ["api", "repos/caido/mise-toolshed/pulls/12"],
+  ]);
+
+  await writeFile(output, "");
+  await writeFile(record, "");
+  const confirmed = run("sh", [planScript, "confirm"], {
+    env: planEnv(output, record, {
+      TOOL: "check-exact-versions",
+      BRANCH_VERSION: version,
+    }),
+  });
+  assert.equal(confirmed.status, 0, confirmed.stderr);
+  const tag = `check-exact-versions-v${version}`;
   assert.equal(
     await readFile(output, "utf8"),
     `action=publish\ntool=check-exact-versions\ntag=${tag}\n`,
   );
-  assert.deepEqual(recordLines(await readFile(record, "utf8")), [
-    ["api", "repos/caido/mise-toolshed/commits/abc123/pulls"],
-    ["api", `repos/caido/mise-toolshed/git/ref/tags/${tag}`],
-    ["release", "view", tag, "--json", "isDraft", "--jq", ".isDraft"],
-  ]);
+});
+
+await test("a bump pull request without a merge commit fails", async () => {
+  const { output, record } = await outputFiles();
+  const result = run("sh", [planScript, "resolve"], {
+    env: planEnv(output, record, {
+      HEAD_REF: "bump/check-exact-versions-v1.0.0",
+      BASE_REF: "main",
+      PR_NUMBER: "12",
+    }),
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /merge commit is missing/);
+  assert.equal(await readFile(output, "utf8"), "");
 });
 
 await test("a bump branch whose version does not match package.json fails", async () => {
   const { output, record } = await outputFiles();
-  const result = run("sh", [planScript], {
+  const result = run("sh", [planScript, "confirm"], {
     env: planEnv(output, record, {
-      GH_COMMIT_PULLS: JSON.stringify([
-        pull("bump/check-exact-versions-v9.9.9", "main", "2026-12-11T00:00:00Z"),
-      ]),
+      TOOL: "check-exact-versions",
+      BRANCH_VERSION: "9.9.9",
     }),
   });
   assert.notEqual(result.status, 0);
@@ -129,46 +164,39 @@ await test("a bump branch whose version does not match package.json fails", asyn
     /branch bump\/check-exact-versions-v9\.9\.9 does not match packages\/check-exact-versions\/package\.json/,
   );
   assert.equal(await readFile(output, "utf8"), "");
-  assert.deepEqual(recordLines(await readFile(record, "utf8")), [
-    ["api", "repos/caido/mise-toolshed/commits/abc123/pulls"],
-  ]);
+  assert.equal(await readFile(record, "utf8"), "");
 });
 
-await test("a push that is not the default branch releases nothing and does not call gh", async () => {
+await test("a bump pull request into another branch releases nothing and does not call gh", async () => {
   const { output } = await outputFiles();
-  const result = run("sh", [planScript], {
+  const result = run("sh", [planScript, "resolve"], {
     env: {
       ...process.env,
       PATH: `${refuseDir}${path.delimiter}${process.env.PATH ?? ""}`,
       GITHUB_OUTPUT: output,
-      GITHUB_SHA: "abc123",
       GITHUB_REPOSITORY: "caido/mise-toolshed",
       DEFAULT_BRANCH: "main",
-      GITHUB_REF: "refs/heads/feature",
+      HEAD_REF: "bump/check-exact-versions-v1.0.0",
+      BASE_REF: "feature",
+      PR_NUMBER: "8",
       GH_TOKEN: "test-token",
     },
   });
-  assert.notEqual(result.status, 0);
-  assert.equal(result.stdout, "");
-  assert.match(result.stderr, /refusing release from refs\/heads\/feature; default branch is main/);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /pull request 8 releases nothing/);
   assert.doesNotMatch(result.stderr, /gh invoked/);
-  assert.equal(await readFile(output, "utf8"), "");
+  assert.equal(await readFile(output, "utf8"), "action=skip\n");
 });
 
-await test("the release workflow publishes a merged bump on the default branch and still publishes a tag push", async () => {
+await test("the release workflow publishes a merged bump and still publishes a tag push", async () => {
   const workflow = await readFile(path.join(repoRoot, ".github/workflows/release.yml"), "utf8");
-  assert.match(workflow, /branches:\n\s+- main/);
-  assert.match(workflow, /sh scripts\/plan-merged-release\.sh/);
+  assert.match(workflow, /types: \[opened, synchronize, reopened, closed\]/);
+  assert.match(workflow, /sh scripts\/plan-merged-release\.sh resolve/);
+  assert.match(workflow, /sh scripts\/plan-merged-release\.sh confirm/);
   assert.match(workflow, /sh scripts\/export-release-plan\.sh/);
-  assert.match(
-    workflow,
-    /startsWith\(github\.ref, 'refs\/tags\/'\)[\s\S]*sh scripts\/export-release-plan\.sh/,
-  );
-  assert.match(
-    workflow,
-    /github\.event_name == 'workflow_dispatch' \|\| \(github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/heads\/'\)\)/,
-  );
-  assert.doesNotMatch(workflow, /workflow_dispatch:[\s\S]*workflow_run:/);
+  assert.match(workflow, /github\.event_name != 'push'/);
+  assert.match(workflow, /github\.event\.pull_request\.merged == true/);
+  assert.doesNotMatch(workflow, /branches:\n {4}- main/);
 });
 
 function pull(head: string, base: string, mergedAt: string | null): unknown {

@@ -2,7 +2,7 @@
 set -eu
 
 tag=${RELEASE_TAG:?}
-sha=${GITHUB_SHA:?}
+sha=${RELEASE_SHA:-${GITHUB_SHA:?}}
 repo=${GITHUB_REPOSITORY:?}
 : "${GH_TOKEN:?}"
 

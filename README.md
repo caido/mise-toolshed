@@ -36,7 +36,7 @@ What `check-exact-versions` flags is in [packages/check-exact-versions/README.md
 
 ## Publish a release
 
-On the default branch, dispatch Bump version. Choose `tool` from `check-exact-versions`, `check-lockfiles`, `check-max-lines`, or `check-minimum-release-age`, and choose `part` of `major`, `minor`, or `patch`. The workflow reads `version` from `packages/<tool>/package.json`, writes the next version, pushes branch `bump/<tool>-v<version>`, and opens a pull request into the default branch.
+On the default branch, dispatch Bump version. Choose `tool` from `check-exact-versions`, `check-lockfiles`, `check-max-lines`, or `check-minimum-release-age`, and choose `part` of `major`, `minor`, or `patch`. The workflow pushes branch `bump/<tool>-v<version>` and opens a pull request into the default branch.
 
 ```bash
 gh workflow run bump-version.yml --ref main -f tool=check-exact-versions -f part=patch
@@ -52,7 +52,7 @@ Merge the pull request. The merge creates the tag `<tool>-v<version>` on the def
 
 Merging a pull request from any other branch does not create a tag or a release.
 
-You can still publish from the Release workflow on the default branch. Choose the same `tool`. The workflow reads `version` from that package's `package.json`, creates the tag `<tool>-v<version>` on the selected commit, and uploads `<tool>.mjs` and `SHA256SUMS` in the same run.
+You can still publish from the Release workflow on the default branch. Choose the same `tool`. The workflow creates the tag `<tool>-v<version>` and uploads `<tool>.mjs` and `SHA256SUMS`.
 
 ```bash
 gh workflow run release.yml --ref main -f tool=check-exact-versions

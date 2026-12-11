@@ -18,6 +18,26 @@ export type MergedReleasePlan =
   | { readonly kind: "publish"; readonly tool: string; readonly version: string }
   | { readonly kind: "reject"; readonly message: string };
 
+const pullRecordSchema = z.object({
+  merge_commit_sha: z
+    .string()
+    .regex(/^[0-9a-fA-F]{40}$/)
+    .nullable(),
+});
+
+export type PullMergeSha =
+  | { readonly kind: "sha"; readonly sha: string }
+  | { readonly kind: "reject"; readonly message: string };
+
+export function parsePullMergeSha(value: unknown): PullMergeSha {
+  const parsed = pullRecordSchema.safeParse(value);
+  if (!parsed.success) return { kind: "reject", message: "invalid pull request" };
+  if (parsed.data.merge_commit_sha === null) {
+    return { kind: "reject", message: "merge commit is missing" };
+  }
+  return { kind: "sha", sha: parsed.data.merge_commit_sha.toLowerCase() };
+}
+
 export function parseMergedPulls(value: unknown, defaultBranch: string): MergedReleasePlan {
   const parsed = pullListSchema.safeParse(value);
   if (!parsed.success) return { kind: "reject", message: "invalid pull list" };
@@ -60,17 +80,33 @@ function parseBumpBranch(ref: string): { tool: string; version: string } | undef
 }
 
 function main(): void {
+  if (process.argv[2] === "--merge-sha") {
+    writeMergeSha();
+    return;
+  }
   const defaultBranch = process.env.DEFAULT_BRANCH;
   if (defaultBranch === undefined || defaultBranch.length === 0) {
     process.stderr.write("DEFAULT_BRANCH is required\n");
     process.exit(1);
   }
+  const head = process.env.HEAD_REF;
   let value: unknown;
-  try {
-    value = JSON.parse(readFileSync(0, "utf8"));
-  } catch {
-    process.stderr.write("invalid pull list\n");
-    process.exit(1);
+  if (head === undefined) {
+    try {
+      value = JSON.parse(readFileSync(0, "utf8"));
+    } catch {
+      process.stderr.write("invalid pull list\n");
+      process.exit(1);
+    }
+  } else {
+    const mergedAt = process.env.MERGED_AT === "true" ? "merged" : null;
+    value = [
+      {
+        head: { ref: head },
+        base: { ref: process.env.BASE_REF ?? "" },
+        merged_at: mergedAt,
+      },
+    ];
   }
   const plan = parseMergedPulls(value, defaultBranch);
   switch (plan.kind) {
@@ -91,6 +127,22 @@ function main(): void {
       return exhaustive;
     }
   }
+}
+
+function writeMergeSha(): void {
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(0, "utf8"));
+  } catch {
+    process.stderr.write("invalid pull request\n");
+    process.exit(1);
+  }
+  const parsed = parsePullMergeSha(value);
+  if (parsed.kind === "reject") {
+    process.stderr.write(`${parsed.message}\n`);
+    process.exit(1);
+  }
+  process.stdout.write(`${parsed.sha}\n`);
 }
 
 function invokedAsCli(): boolean {
