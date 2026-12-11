@@ -10,8 +10,8 @@ const bumpScript = path.join(repoRoot, "scripts/bump-version.sh");
 const openScript = path.join(repoRoot, "scripts/open-bump-pr.sh");
 const recordDir = path.join(repoRoot, "test/fixtures/record");
 const refuseDir = path.join(repoRoot, "test/fixtures/refuse");
-const sourceManifest = path.join(repoRoot, "packages/check-exact-versions/package.json");
 const tool = "check-exact-versions";
+const startingVersion = "1.0.0";
 
 await test("open-bump-pr creates a pull request for the bump branch", async () => {
   const work = await gitPackage();
@@ -114,7 +114,10 @@ async function gitPackage(): Promise<string> {
   });
   const manifest = path.join(work, "packages", tool, "package.json");
   await mkdir(path.dirname(manifest), { recursive: true });
-  await writeFile(manifest, await readFile(sourceManifest, "utf8"));
+  await writeFile(
+    manifest,
+    `${JSON.stringify({ name: tool, version: startingVersion }, null, 2)}\n`,
+  );
   execFileSync("git", ["-C", work, "add", "--", `packages/${tool}/package.json`], {
     stdio: "ignore",
   });
