@@ -44,7 +44,7 @@ On the default branch, dispatch Bump version. Choose `tool` from `check-exact-ve
 gh workflow run bump-version.yml --ref main -f tool=check-exact-versions -f part=patch
 ```
 
-Start Validate on that branch. The pull request shows a status for each Validate job.
+Dispatch Validate on that branch. The pull request shows a status for each Validate job.
 
 ```bash
 gh workflow run validate.yml --ref bump/check-exact-versions-v1.0.1
@@ -115,6 +115,6 @@ Plugin files are at the repository root. Workspace packages are under `packages/
 - `scripts/build-package.mjs` bundles a package.
 - `test/fixtures/released-tools` pins every released tool. `test/released-fixture.test.mjs` fails when one is missing or the fixture is derived from the released list.
 - `test/plugin` has one mise scenario per file. The Test plugin job runs each file on Windows, macOS, and Linux.
-- `test/release-plan.test.ts`, `test/merged-release.test.ts`, and `test/released-tool.test.ts` cover release planning, a merged bump branch, and checksummed installs.
+- `test/release-plan.test.ts` and `test/released-tool.test.ts` cover release planning and checksummed installs.
 - `test/stage-release.test.ts` drives `scripts/stage-release.sh`, and `.agents/skills/playbook-verify-toolshed/SKILL.md` drives check-exact-versions, check-lockfiles, check-max-lines, check-minimum-release-age, and that script.
 - `test/bump-version.test.ts` and `test/open-bump-pr.test.ts` drive the version bump, the branch push, the pull request, and the workflow tool list. `test/validate-status.test.ts` drives the Validate statuses.
