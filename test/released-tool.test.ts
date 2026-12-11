@@ -267,6 +267,18 @@ await test("mise installs check-exact-versions only when SHA256SUMS matches", as
   });
 
   await t.test("check-pins execs an existing install and does not install", async () => {
+    const rejected = run("mise", ["install", "toolshed:check-pins@1.0.0"], {
+      cwd: project,
+      env: {
+        ...miseEnv,
+        MISE_GITHUB_TOKEN: "bogus",
+        GITHUB_API_TOKEN: "bogus",
+        GITHUB_TOKEN: "bogus",
+        GH_TOKEN: "bogus",
+      },
+    });
+    assert.notEqual(rejected.status, 0);
+    assert.match(rejected.stderr, /check-pins is not installable/);
     const install = run("mise", ["install", "toolshed:check-pins@1.0.0"], {
       cwd: project,
       env: miseEnv,

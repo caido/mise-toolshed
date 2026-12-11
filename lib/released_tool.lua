@@ -114,7 +114,7 @@ local function github_versions(tool, api)
 	for _ = 1, 20 do
 		local resp = http.get({ url = url, headers = headers })
 		if resp.status_code ~= 200 then
-			error("fetching releases failed: HTTP " .. tostring(resp.status_code))
+			return nil, "fetching releases failed: HTTP " .. tostring(resp.status_code)
 		end
 		pages[#pages + 1] = json.decode(resp.body)
 		url = next_link(resp.headers and resp.headers["link"])
@@ -167,10 +167,7 @@ local function mirror_versions(tool, mirror)
 	return decoded.versions
 end
 
-function M.list_versions(tool, options)
-	if not M.is_known(tool) then
-		error("unknown tool: " .. tostring(tool))
-	end
+local function fetch_versions(tool, options)
 	-- A releases_url lists from a GitHub-shaped document. mirror still supplies the files.
 	if type(options) == "table" and type(options.releases_url) == "string" and options.releases_url ~= "" then
 		return github_versions(tool, options.releases_url)
@@ -180,6 +177,22 @@ function M.list_versions(tool, options)
 		return mirror_versions(tool, mirror)
 	end
 	return github_versions(tool, releases_api(options))
+end
+
+function M.list_versions(tool, options)
+	if not M.is_known(tool) then
+		error("unknown tool: " .. tostring(tool))
+	end
+	local versions, err = fetch_versions(tool, options)
+	-- mise install lists versions before it installs. A rejected release list
+	-- must still let a legacy tool reach "is not installable".
+	if err ~= nil and not M.is_released(tool) then
+		return {}
+	end
+	if err ~= nil then
+		error(err)
+	end
+	return versions
 end
 
 local release_install = require("release_install")
