@@ -1,5 +1,5 @@
 ---
-name: code-review
+name: playbook-code-review
 description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match the originating Linear issue?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
 ---
 
@@ -32,6 +32,8 @@ If the branch has no identifier, or `get_issue` cannot load the issue, do not as
 
 Anything in the repo that documents how code should be written, such as `CODING_STANDARDS.md` or `CONTRIBUTING.md`.
 
+Load `principle-engineering-standards` and `principle-guidance-over-precedent`. `principle-engineering-standards` is a principle the Standards axis applies; it does not produce an output artifact. `principle-guidance-over-precedent` is what brings the repo's best-practices skills into the review.
+
 On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
 
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
@@ -57,7 +59,7 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 **Standards sub-agent prompt** should include:
 
 - The full diff command and commit list.
-- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
+- The list of standards-source files you found in step 3, the `principle-engineering-standards` and `principle-guidance-over-precedent` skills loaded in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it). The guidance principle is what carries best-practices into that review.
 - The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
 
 **Spec sub-agent prompt** (only when a Linear issue was loaded) should include:
