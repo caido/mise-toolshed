@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "vitest";
+import { isGlobMatch, parseGlob } from "../src/glob-pattern.ts";
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const bundle = path.join(packageRoot, "dist", "check-max-lines.mjs");
@@ -140,12 +141,27 @@ test("a repeated star glob matches only the basename that fits", async () => {
   const missed = `${"a".repeat(32)}.ts`;
   const matched = `${"a".repeat(32)}b.ts`;
   const pattern = `${"*a".repeat(16)}b.ts`;
+  const parsed = parseGlob(pattern);
+  assert.ok(parsed);
+  assert.equal(isGlobMatch(missed, parsed), false);
+  assert.equal(isGlobMatch(matched, parsed), true);
   await withRepo({ [missed]: over, [matched]: over }, async (root) => {
     expectStdout({
       cwd: root,
       args: ["2", "--include", pattern],
       status: 1,
       stdout: `${matched}:3: 3 lines exceed limit 2\n`,
+    });
+  });
+});
+
+test("repeated leading slashes match the same path as one leading slash", async () => {
+  await withRepo({ "src/app.ts": over, "lib/app.ts": over }, async (root) => {
+    expectStdout({
+      cwd: root,
+      args: ["2", "--include", "//src/*.ts"],
+      status: 1,
+      stdout: "src/app.ts:3: 3 lines exceed limit 2\n",
     });
   });
 });

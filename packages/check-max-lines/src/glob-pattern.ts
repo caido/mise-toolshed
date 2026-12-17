@@ -4,7 +4,7 @@ export function parseGlob(text: string | undefined): GlobPattern | undefined {
   if (text === undefined) return undefined;
   let normalized = text;
   if (normalized.startsWith("./")) normalized = normalized.slice(2);
-  if (normalized.startsWith("/")) normalized = normalized.slice(1);
+  while (normalized.startsWith("/")) normalized = normalized.slice(1);
   if (!isGlobPattern(normalized)) return undefined;
   return normalized;
 }
@@ -27,11 +27,14 @@ function isPathMatch(path: readonly string[], pattern: readonly string[]): boole
   const seen: Array<boolean | undefined> = Array.from({
     length: (path.length + 1) * columns,
   });
+  let filled = 0;
 
   function isPathState(pathIndex: number, patternIndex: number): boolean {
     const key = pathIndex * columns + patternIndex;
     const cached = seen[key];
     if (cached !== undefined) return cached;
+    filled += 1;
+    if (filled > seen.length) throw new Error("glob match repeated a state");
     const result = isUncachedPathState(pathIndex, patternIndex);
     seen[key] = result;
     return result;
@@ -59,11 +62,14 @@ function isSegmentMatch(text: string, pattern: string): boolean {
   const seen: Array<boolean | undefined> = Array.from({
     length: (text.length + 1) * columns,
   });
+  let filled = 0;
 
   function isSegmentState(textIndex: number, patternIndex: number): boolean {
     const key = textIndex * columns + patternIndex;
     const cached = seen[key];
     if (cached !== undefined) return cached;
+    filled += 1;
+    if (filled > seen.length) throw new Error("glob match repeated a state");
     const result = isUncachedSegmentState(textIndex, patternIndex);
     seen[key] = result;
     return result;

@@ -10,7 +10,7 @@ Exact versions are `check-exact-versions`. Lockfile presence is `check-lockfiles
 
 - A positive integer with no leading zero is the line limit. `--include` and `--exclude` each take one glob and can repeat, before or after the limit. Each finding is one stdout line `file:line: message`. Lines are sorted by path, then line, then message, using string order for the path and the message. The process exits 0 when there are no findings and 1 when there is at least one. A scan that lists files does not write to stderr.
 - `--version` as the only argument prints the version on stdout and exits 0.
-- Any other argument list prints `usage: check-max-lines <limit> [--include <glob>]... [--exclude <glob>]... | check-max-lines --version` on stderr and exits 1. It does not list files. A missing glob, a glob that is empty after a leading `./` or `/` is removed, or a glob that starts with `--` is that usage failure.
+- Any other argument list prints `usage: check-max-lines <limit> [--include <glob>]... [--exclude <glob>]... | check-max-lines --version` on stderr and exits 1. It does not list files. A missing glob, a glob that is empty after a leading `./` and every leading `/` are removed, or a glob that starts with `--` is that usage failure.
 - A current directory that is not inside a git repository prints `check-max-lines: not a git repository` on stderr and exits 1.
 - When `git` is missing or `git ls-files` fails for another reason, the command prints `check-max-lines: git ls-files failed` on stderr and exits 1.
 
@@ -39,7 +39,7 @@ Repeat the flag for another glob. A glob matches `/`-separated paths relative to
 - A segment that is `**` matches any number of segments, including none. `src/**/*.ts` matches `src/app.ts` and `src/nested/app.ts`.
 - A glob with no `/` matches the basename in any directory. `*.md` matches `README.md` and `docs/guide.md`.
 - A glob with `/` matches the whole relative path. `src/*.ts` matches `src/app.ts` and does not match `src/nested/app.ts`.
-- A leading `./` or a leading `/` is removed. `./src/*.ts` matches `src/app.ts`.
+- A leading `./` is removed, then every leading `/` is removed. `./src/*.ts` and `//src/*.ts` match `src/app.ts`.
 - `\` escapes the next character. `src/a\*.ts` matches `src/a*.ts` and does not match `src/aX.ts`.
 - `{`, `}`, `[`, and `]` are literal characters.
 - Matching is case-sensitive. `*.md` does not match `notes.MD`.
