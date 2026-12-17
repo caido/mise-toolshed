@@ -4,7 +4,7 @@
 
 Provided tools:
 
-- **`toolshed:check-exact-versions`**, **`toolshed:check-lockfiles`**, and **`toolshed:check-minimum-release-age`**: released commands. Pushing `<tool>-v<semver>` publishes `<tool>.mjs` and `SHA256SUMS`. The plugin downloads that release and refuses the install when the SHA-256 does not match. Each tool is first released as `1.0.0`.
+- **`toolshed:check-exact-versions`**, **`toolshed:check-lockfiles`**, **`toolshed:check-max-lines`**, and **`toolshed:check-minimum-release-age`**: released commands. Pushing `<tool>-v<semver>` publishes `<tool>.mjs` and `SHA256SUMS`. The plugin downloads that release and refuses the install when the SHA-256 does not match. Each tool is first released as `1.0.0`.
 
 ## Released check tools
 
@@ -17,8 +17,11 @@ toolshed = "https://github.com/caido/mise-toolshed#<40-hex sha>"
 [tools]
 "toolshed:check-exact-versions" = "1.0.0"
 "toolshed:check-lockfiles" = "1.0.0"
+"toolshed:check-max-lines" = "1.0.0"
 "toolshed:check-minimum-release-age" = "1.0.0"
 ```
+
+`check-max-lines` 1.0.0 does not accept `--include` or `--exclude`, and it counts a file whose bytes include a NUL byte. The next published minor release of `check-max-lines` accepts those flags and does not count that file.
 
 `mise ls-remote toolshed:<tool>` lists bare versions from published GitHub releases whose tag is `<tool>-v*`. Drafts and prereleases are left out. The list is oldest first, in the order GitHub published them, and each entry carries that release's `published_at` as `created_at`. It does not list `latest`. `mise install` downloads `<tool>.mjs` and `SHA256SUMS` from `https://github.com/caido/mise-toolshed/releases/download/<tool>-v<version>/`, checks the digest, and installs the file as `<tool>` on `PATH`. On Windows it also writes `<tool>.cmd` beside that file. The `.cmd` runs the file with `node`.
 
@@ -30,9 +33,7 @@ A `mirror` option on the tool replaces the GitHub URLs. The mirror serves `<mirr
 
 `check-pins` is not installed anymore. `mise ls-remote toolshed:check-pins` lists GitHub releases tagged `check-pins-v*`. `mise exec` still runs a copy that is already on disk. `mise install` refuses it.
 
-What `check-exact-versions` flags is in [packages/check-exact-versions/README.md](packages/check-exact-versions/README.md). What `check-lockfiles` flags is in [packages/check-lockfiles/README.md](packages/check-lockfiles/README.md). What `check-minimum-release-age` flags is in [packages/check-minimum-release-age/README.md](packages/check-minimum-release-age/README.md). `packages/shared` is private and is not released.
-
-`check-max-lines` is a workspace package the Release workflow publishes. `lib/released_tool.lua` does not list it, so `mise install` refuses it. What `check-max-lines` flags is in [packages/check-max-lines/README.md](packages/check-max-lines/README.md).
+What `check-exact-versions` flags is in [packages/check-exact-versions/README.md](packages/check-exact-versions/README.md). What `check-lockfiles` flags is in [packages/check-lockfiles/README.md](packages/check-lockfiles/README.md). What `check-max-lines` flags is in [packages/check-max-lines/README.md](packages/check-max-lines/README.md). What `check-minimum-release-age` flags is in [packages/check-minimum-release-age/README.md](packages/check-minimum-release-age/README.md). `packages/shared` is private and is not released.
 
 ## Publish a release
 

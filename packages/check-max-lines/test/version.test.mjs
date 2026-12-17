@@ -9,7 +9,7 @@ import { test } from "../../shared/test-support/register-fixtures.mjs";
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(readFileSync(path.join(packageRoot, "package.json"), "utf8"));
 const bundlePath = path.join(packageRoot, "dist", `${pkg.name}.mjs`);
-const usage = `usage: ${pkg.name} <limit> | ${pkg.name} --version\n`;
+const usage = `usage: ${pkg.name} <limit> [--include <glob>]... [--exclude <glob>]... | ${pkg.name} --version\n`;
 
 function run(file, args) {
   return spawnSync(process.execPath, [file, ...args], { encoding: "utf8" });
@@ -42,6 +42,13 @@ test("an argument other than --version or a line limit exits 1", () => {
     ["1.5"],
     ["-1"],
     ["10", "10"],
+    ["10", "--include"],
+    ["10", "--exclude"],
+    ["10", "--include", "--exclude"],
+    ["10", "--include", ""],
+    ["10", "--include", "./"],
+    ["--include", "*.ts"],
+    ["10", "--glob", "*.ts"],
   ]) {
     const result = run(bundlePath, args);
     assert.equal(result.status, 1, args.join(" "));

@@ -1,6 +1,6 @@
 # check-max-lines
 
-`check-max-lines` lists the files `git ls-files` tracks under the current directory and prints each file whose line count is over the limit argument. Comments and blank lines count. Lockfiles, generated files, test files such as `*.test.*` and `*.spec.*`, and snapshots are skipped. Markdown and `cases.json` are counted. When every counted file is within the limit, the command prints nothing and exits 0. `--version` prints the version. Any other argument list prints usage and does not list files.
+`check-max-lines` lists the files `git ls-files` tracks under the current directory and prints each file whose line count is over the limit argument. Comments and blank lines count. Lockfiles, generated files, test files such as `*.test.*` and `*.spec.*`, and snapshots are not counted when no `--include` glob is set. Markdown and `cases.json` are counted. A file whose bytes include a NUL byte is not counted. `--include` counts only matching files, and an `--exclude` match is not counted. When every counted file is within the limit, the command prints nothing and exits 0. `--version` prints the version. Any other argument list prints usage and does not list files.
 
 ## Sub-features
 
@@ -9,12 +9,16 @@
 - `lines-skipped` exits 0 when a long lockfile, a long `*.test.ts` file, and a long snapshot are tracked beside a one-line source file.
 - `lines-fixture` exits 1 when `cases.json` is over the limit.
 - `lines-version` prints the package version.
-- `lines-usage` rejects an argument other than `--version` or one positive integer.
+- `lines-usage` rejects an argument other than `--version`, one positive integer, or `--include` and `--exclude` globs with that integer.
+- `lines-binary` exits 0 when the only tracked file over the limit contains a NUL byte.
+- `lines-exclude` exits 0 when `--exclude '*.md'` is the only glob and the long tracked file is Markdown.
+- `lines-include` exits 1 when `--include 'src/**/*.ts'` counts a long test file and a nested source file, and does not count a long Markdown file.
 
 ## How to get to it (user POV)
 
 - From a git repository, run `node "$REPO/packages/check-max-lines/dist/check-max-lines.mjs" <limit>`. `$REPO` is the absolute path of the checkout.
 - Run the same command with `--version`.
+- Run the same command with `--include` or `--exclude` after the limit.
 - Run the same command with any other argument list, such as `--help`.
 
 ## Driving it with session.sh
@@ -30,7 +34,10 @@ Preconditions:
 - **lines-skipped.** Track a one-line `src/ok.ts`, a three-line `pnpm-lock.yaml`, a three-line `src/app.test.ts`, and a three-line `__snapshots__/app.snap`. Run with limit `1`. Exit status is 0, and stdout and stderr are empty.
 - **lines-fixture.** Track `cases.json` with three lines. Run with limit `2`. Exit status is 1, stdout is `cases.json:3: 3 lines exceed limit 2` plus a newline, and stderr is empty.
 - **lines-version.** Run `--version`. Exit status is 0, stdout is the `version` field of `packages/check-max-lines/package.json` plus a newline, and stderr is empty.
-- **lines-usage.** Run `--help`. Exit status is 1, stdout is empty, and stderr is `usage: check-max-lines <limit> | check-max-lines --version` plus a newline.
+- **lines-usage.** Run `--help`. Exit status is 1, stdout is empty, and stderr is `usage: check-max-lines <limit> [--include <glob>]... [--exclude <glob>]... | check-max-lines --version` plus a newline.
+- **lines-binary.** Track `logo.bin` whose bytes include a NUL byte and more than one line. Run with limit `1`. Exit status is 0, and stdout and stderr are empty.
+- **lines-exclude.** Track a three-line `README.md`. Run with limit `1` and `--exclude '*.md'`. Exit status is 0, and stdout and stderr are empty.
+- **lines-include.** Track a three-line `README.md`, a three-line `src/nested/app.ts`, and a three-line `src/app.test.ts`. Run with limit `2` and `--include 'src/**/*.ts'`. Exit status is 1, stderr is empty, and stdout is `src/app.test.ts:3: 3 lines exceed limit 2` then `src/nested/app.ts:3: 3 lines exceed limit 2`.
 
 ```sh
 sh .agents/skills/playbook-verify-toolshed/session.sh check-max-lines <<'EOF'
@@ -132,8 +139,65 @@ log "lines-usage status=$status"
 } >>"$EVIDENCE"
 test "$status" -eq 1
 test ! -s "$SCRATCH/usage.out"
-printf '%s\n' 'usage: check-max-lines <limit> | check-max-lines --version' >"$SCRATCH/usage.expected"
+printf '%s\n' 'usage: check-max-lines <limit> [--include <glob>]... [--exclude <glob>]... | check-max-lines --version' >"$SCRATCH/usage.expected"
 cmp -s "$SCRATCH/usage.expected" "$SCRATCH/usage.err"
+
+BIN="$SCRATCH/binary"
+mkdir -p "$BIN"
+git -C "$BIN" init -b main
+printf 'a\0b\n\n\n' >"$BIN/logo.bin"
+git -C "$BIN" add -- logo.bin
+status=0
+(CDPATH='' cd -- "$BIN" && node "$REPO/packages/check-max-lines/dist/check-max-lines.mjs" 1 >"$SCRATCH/binary.out" 2>"$SCRATCH/binary.err") || status=$?
+log "lines-binary status=$status"
+{
+	printf '%s\n' '--- stdout ---'
+	cat "$SCRATCH/binary.out"
+	printf '%s\n' '--- stderr ---'
+	cat "$SCRATCH/binary.err"
+} >>"$EVIDENCE"
+test "$status" -eq 0
+test ! -s "$SCRATCH/binary.out"
+test ! -s "$SCRATCH/binary.err"
+
+EXCL="$SCRATCH/exclude"
+mkdir -p "$EXCL"
+git -C "$EXCL" init -b main
+printf '%s\n' line line line >"$EXCL/README.md"
+git -C "$EXCL" add -- README.md
+status=0
+(CDPATH='' cd -- "$EXCL" && node "$REPO/packages/check-max-lines/dist/check-max-lines.mjs" 1 --exclude '*.md' >"$SCRATCH/exclude.out" 2>"$SCRATCH/exclude.err") || status=$?
+log "lines-exclude status=$status"
+{
+	printf '%s\n' '--- stdout ---'
+	cat "$SCRATCH/exclude.out"
+	printf '%s\n' '--- stderr ---'
+	cat "$SCRATCH/exclude.err"
+} >>"$EVIDENCE"
+test "$status" -eq 0
+test ! -s "$SCRATCH/exclude.out"
+test ! -s "$SCRATCH/exclude.err"
+
+INC="$SCRATCH/include"
+mkdir -p "$INC/src/nested"
+git -C "$INC" init -b main
+printf '%s\n' line line line >"$INC/README.md"
+printf '%s\n' line line line >"$INC/src/nested/app.ts"
+printf '%s\n' line line line >"$INC/src/app.test.ts"
+git -C "$INC" add -- README.md src/nested/app.ts src/app.test.ts
+status=0
+(CDPATH='' cd -- "$INC" && node "$REPO/packages/check-max-lines/dist/check-max-lines.mjs" 2 --include 'src/**/*.ts' >"$SCRATCH/include.out" 2>"$SCRATCH/include.err") || status=$?
+log "lines-include status=$status"
+{
+	printf '%s\n' '--- stdout ---'
+	cat "$SCRATCH/include.out"
+	printf '%s\n' '--- stderr ---'
+	cat "$SCRATCH/include.err"
+} >>"$EVIDENCE"
+test "$status" -eq 1
+test ! -s "$SCRATCH/include.err"
+printf '%s\n' 'src/app.test.ts:3: 3 lines exceed limit 2' 'src/nested/app.ts:3: 3 lines exceed limit 2' >"$SCRATCH/include.expected"
+cmp -s "$SCRATCH/include.expected" "$SCRATCH/include.out"
 EOF
 ```
 

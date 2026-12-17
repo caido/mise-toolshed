@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mise, must, withPlugin } from "./plugin/support.mjs";
 
-const names = ["check-exact-versions", "check-lockfiles", "check-minimum-release-age"];
+const names = [
+  "check-exact-versions",
+  "check-lockfiles",
+  "check-max-lines",
+  "check-minimum-release-age",
+];
 
 test("mise search lists the released tools", async () => {
   await withPlugin(({ env, project }) => {
