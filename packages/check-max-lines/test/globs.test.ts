@@ -39,10 +39,15 @@ function run(cwd: string, args: readonly string[]) {
   return spawnSync(process.execPath, [bundle, ...args], { cwd, encoding: "utf8" });
 }
 
-function expectStdout(cwd: string, args: readonly string[], status: number, stdout: string): void {
-  const result = run(cwd, args);
-  assert.equal(result.status, status, result.stdout + result.stderr);
-  assert.equal(result.stdout, stdout);
+function expectStdout(input: {
+  cwd: string;
+  args: readonly string[];
+  status: number;
+  stdout: string;
+}): void {
+  const result = run(input.cwd, input.args);
+  assert.equal(result.status, input.status, result.stdout + result.stderr);
+  assert.equal(result.stdout, input.stdout);
   assert.equal(result.stderr, "");
 }
 
@@ -50,19 +55,24 @@ test("a file that contains a NUL byte is skipped", async () => {
   await withRepo(
     { "assets/logo.bin": "\0\0\n\n\n", "assets/logo.png": over, "src/app.ts": over },
     async (root) => {
-      expectStdout(
-        root,
-        ["2"],
-        1,
-        "assets/logo.png:3: 3 lines exceed limit 2\nsrc/app.ts:3: 3 lines exceed limit 2\n",
-      );
+      expectStdout({
+        cwd: root,
+        args: ["2"],
+        status: 1,
+        stdout: "assets/logo.png:3: 3 lines exceed limit 2\nsrc/app.ts:3: 3 lines exceed limit 2\n",
+      });
     },
   );
 });
 
 test("an include glob still skips a file that contains a NUL byte", async () => {
   await withRepo({ "assets/logo.bin": "\0\0\n\n\n", "src/app.ts": over }, async (root) => {
-    expectStdout(root, ["2", "--include", "**/*"], 1, "src/app.ts:3: 3 lines exceed limit 2\n");
+    expectStdout({
+      cwd: root,
+      args: ["2", "--include", "**/*"],
+      status: 1,
+      stdout: "src/app.ts:3: 3 lines exceed limit 2\n",
+    });
   });
 });
 
@@ -70,12 +80,12 @@ test("exclude globs skip matching tracked files", async () => {
   await withRepo(
     { "README.md": over, "docs/guide.md": over, "src/app.ts": over, "notes.MD": over },
     async (root) => {
-      expectStdout(
-        root,
-        ["2", "--exclude", "*.md", "--exclude", "src/app.ts"],
-        1,
-        "notes.MD:3: 3 lines exceed limit 2\n",
-      );
+      expectStdout({
+        cwd: root,
+        args: ["2", "--exclude", "*.md", "--exclude", "src/app.ts"],
+        status: 1,
+        stdout: "notes.MD:3: 3 lines exceed limit 2\n",
+      });
     },
   );
 });
@@ -90,36 +100,39 @@ test("include globs keep matching files and exclude wins", async () => {
       "src/app.test.ts": over,
     },
     async (root) => {
-      expectStdout(
-        root,
-        ["2", "--include", "src/*.ts"],
-        1,
-        "src/app.test.ts:3: 3 lines exceed limit 2\nsrc/app.ts:3: 3 lines exceed limit 2\nsrc/skip.ts:3: 3 lines exceed limit 2\n",
-      );
-      expectStdout(
-        root,
-        ["2", "--include", "src/**/*.ts", "--exclude", "src/skip.ts"],
-        1,
-        "src/app.test.ts:3: 3 lines exceed limit 2\nsrc/app.ts:3: 3 lines exceed limit 2\nsrc/nested/app.ts:3: 3 lines exceed limit 2\n",
-      );
-      expectStdout(
-        root,
-        ["2"],
-        1,
-        "app.ts:3: 3 lines exceed limit 2\nsrc/app.ts:3: 3 lines exceed limit 2\nsrc/nested/app.ts:3: 3 lines exceed limit 2\nsrc/skip.ts:3: 3 lines exceed limit 2\n",
-      );
+      expectStdout({
+        cwd: root,
+        args: ["2", "--include", "src/*.ts"],
+        status: 1,
+        stdout:
+          "src/app.test.ts:3: 3 lines exceed limit 2\nsrc/app.ts:3: 3 lines exceed limit 2\nsrc/skip.ts:3: 3 lines exceed limit 2\n",
+      });
+      expectStdout({
+        cwd: root,
+        args: ["2", "--include", "src/**/*.ts", "--exclude", "src/skip.ts"],
+        status: 1,
+        stdout:
+          "src/app.test.ts:3: 3 lines exceed limit 2\nsrc/app.ts:3: 3 lines exceed limit 2\nsrc/nested/app.ts:3: 3 lines exceed limit 2\n",
+      });
+      expectStdout({
+        cwd: root,
+        args: ["2"],
+        status: 1,
+        stdout:
+          "app.ts:3: 3 lines exceed limit 2\nsrc/app.ts:3: 3 lines exceed limit 2\nsrc/nested/app.ts:3: 3 lines exceed limit 2\nsrc/skip.ts:3: 3 lines exceed limit 2\n",
+      });
     },
   );
 });
 
 test("repeated include globs match any of them", async () => {
   await withRepo({ "src/app.ts": over, "lib/app.vue": over, "README.md": over }, async (root) => {
-    expectStdout(
-      root,
-      ["--include", "src/**/*.ts", "2", "--include", "*.vue"],
-      1,
-      "lib/app.vue:3: 3 lines exceed limit 2\nsrc/app.ts:3: 3 lines exceed limit 2\n",
-    );
+    expectStdout({
+      cwd: root,
+      args: ["--include", "src/**/*.ts", "2", "--include", "*.vue"],
+      status: 1,
+      stdout: "lib/app.vue:3: 3 lines exceed limit 2\nsrc/app.ts:3: 3 lines exceed limit 2\n",
+    });
   });
 });
 
@@ -128,7 +141,12 @@ test("a repeated star glob matches only the basename that fits", async () => {
   const matched = `${"a".repeat(32)}b.ts`;
   const pattern = `${"*a".repeat(16)}b.ts`;
   await withRepo({ [missed]: over, [matched]: over }, async (root) => {
-    expectStdout(root, ["2", "--include", pattern], 1, `${matched}:3: 3 lines exceed limit 2\n`);
+    expectStdout({
+      cwd: root,
+      args: ["2", "--include", pattern],
+      status: 1,
+      stdout: `${matched}:3: 3 lines exceed limit 2\n`,
+    });
   });
 });
 
@@ -137,7 +155,12 @@ test("repeated double-star segments match one nested file", async () => {
   const other = `${"dir/".repeat(8)}other.ts`;
   const pattern = `${"**/".repeat(8)}file.ts`;
   await withRepo({ [nested]: over, [other]: over }, async (root) => {
-    expectStdout(root, ["2", "--include", pattern], 1, `${nested}:3: 3 lines exceed limit 2\n`);
+    expectStdout({
+      cwd: root,
+      args: ["2", "--include", pattern],
+      status: 1,
+      stdout: `${nested}:3: 3 lines exceed limit 2\n`,
+    });
   });
 });
 
@@ -152,24 +175,25 @@ test("a glob matches one character, a literal brace, or an escaped star", async 
       "src/aX.ts": over,
     },
     async (root) => {
-      expectStdout(
-        root,
-        ["2", "--include", "src/a?.ts"],
-        1,
-        "src/a*.ts:3: 3 lines exceed limit 2\nsrc/aX.ts:3: 3 lines exceed limit 2\nsrc/ab.ts:3: 3 lines exceed limit 2\n",
-      );
-      expectStdout(
-        root,
-        ["2", "--include", "./src/{a,b}.ts"],
-        1,
-        "src/{a,b}.ts:3: 3 lines exceed limit 2\n",
-      );
-      expectStdout(
-        root,
-        ["2", "--include", "src/a\\*.ts"],
-        1,
-        "src/a*.ts:3: 3 lines exceed limit 2\n",
-      );
+      expectStdout({
+        cwd: root,
+        args: ["2", "--include", "src/a?.ts"],
+        status: 1,
+        stdout:
+          "src/a*.ts:3: 3 lines exceed limit 2\nsrc/aX.ts:3: 3 lines exceed limit 2\nsrc/ab.ts:3: 3 lines exceed limit 2\n",
+      });
+      expectStdout({
+        cwd: root,
+        args: ["2", "--include", "./src/{a,b}.ts"],
+        status: 1,
+        stdout: "src/{a,b}.ts:3: 3 lines exceed limit 2\n",
+      });
+      expectStdout({
+        cwd: root,
+        args: ["2", "--include", "src/a\\*.ts"],
+        status: 1,
+        stdout: "src/a*.ts:3: 3 lines exceed limit 2\n",
+      });
     },
   );
 });
