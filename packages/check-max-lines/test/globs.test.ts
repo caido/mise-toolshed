@@ -123,6 +123,24 @@ test("repeated include globs match any of them", async () => {
   });
 });
 
+test("a repeated star glob matches only the basename that fits", async () => {
+  const missed = `${"a".repeat(32)}.ts`;
+  const matched = `${"a".repeat(32)}b.ts`;
+  const pattern = `${"*a".repeat(16)}b.ts`;
+  await withRepo({ [missed]: over, [matched]: over }, async (root) => {
+    expectStdout(root, ["2", "--include", pattern], 1, `${matched}:3: 3 lines exceed limit 2\n`);
+  });
+});
+
+test("repeated double-star segments match one nested file", async () => {
+  const nested = `${"dir/".repeat(8)}file.ts`;
+  const other = `${"dir/".repeat(8)}other.ts`;
+  const pattern = `${"**/".repeat(8)}file.ts`;
+  await withRepo({ [nested]: over, [other]: over }, async (root) => {
+    expectStdout(root, ["2", "--include", pattern], 1, `${nested}:3: 3 lines exceed limit 2\n`);
+  });
+});
+
 test("a glob matches one character, a literal brace, or an escaped star", async () => {
   await withRepo(
     {
