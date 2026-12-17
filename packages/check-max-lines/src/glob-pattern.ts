@@ -13,7 +13,7 @@ export function isGlobMatch(relativePath: string, pattern: GlobPattern): boolean
   if (!pattern.includes("/")) {
     const slash = relativePath.lastIndexOf("/");
     const basename = slash === -1 ? relativePath : relativePath.slice(slash + 1);
-    return isSegmentMatch(basename, pattern);
+    return isSegmentMatchFrom(basename, pattern, 0, 0);
   }
   return isPathMatch(relativePath.split("/"), pattern.split("/"), 0, 0);
 }
@@ -37,12 +37,8 @@ function isPathMatch(
   }
   if (pathIndex === path.length || segment === undefined) return false;
   const pathSegment = path[pathIndex];
-  if (pathSegment === undefined || !isSegmentMatch(pathSegment, segment)) return false;
+  if (pathSegment === undefined || !isSegmentMatchFrom(pathSegment, segment, 0, 0)) return false;
   return isPathMatch(path, pattern, pathIndex + 1, patternIndex + 1);
-}
-
-function isSegmentMatch(text: string, pattern: string): boolean {
-  return isSegmentMatchFrom(text, pattern, 0, 0);
 }
 
 function isSegmentMatchFrom(

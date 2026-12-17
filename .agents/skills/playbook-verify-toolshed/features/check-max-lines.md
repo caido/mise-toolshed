@@ -1,6 +1,6 @@
 # check-max-lines
 
-`check-max-lines` lists the files `git ls-files` tracks under the current directory and prints each file whose line count is over the limit argument. Comments and blank lines count. Lockfiles, generated files, test files such as `*.test.*` and `*.spec.*`, and snapshots are skipped when no `--include` glob is set. Markdown and `cases.json` are counted. A file whose bytes include a NUL byte is skipped. `--include` counts only matching files, and `--exclude` drops matching files. When every counted file is within the limit, the command prints nothing and exits 0. `--version` prints the version. Any other argument list prints usage and does not list files.
+`check-max-lines` lists the files `git ls-files` tracks under the current directory and prints each file whose line count is over the limit argument. Comments and blank lines count. Lockfiles, generated files, test files such as `*.test.*` and `*.spec.*`, and snapshots are skipped when no `--include` glob is set. Markdown and `cases.json` are counted. A file whose bytes include a NUL byte is not counted. `--include` counts only matching files, and `--exclude` drops matching files. When every counted file is within the limit, the command prints nothing and exits 0. `--version` prints the version. Any other argument list prints usage and does not list files.
 
 ## Sub-features
 
@@ -34,7 +34,10 @@ Preconditions:
 - **lines-skipped.** Track a one-line `src/ok.ts`, a three-line `pnpm-lock.yaml`, a three-line `src/app.test.ts`, and a three-line `__snapshots__/app.snap`. Run with limit `1`. Exit status is 0, and stdout and stderr are empty.
 - **lines-fixture.** Track `cases.json` with three lines. Run with limit `2`. Exit status is 1, stdout is `cases.json:3: 3 lines exceed limit 2` plus a newline, and stderr is empty.
 - **lines-version.** Run `--version`. Exit status is 0, stdout is the `version` field of `packages/check-max-lines/package.json` plus a newline, and stderr is empty.
-- **lines-usage.** Run `--help`. Exit status is 1, stdout is empty, and stderr is `usage: check-max-lines <limit> | check-max-lines --version` plus a newline.
+- **lines-usage.** Run `--help`. Exit status is 1, stdout is empty, and stderr is `usage: check-max-lines <limit> [--include <glob>]... [--exclude <glob>]... | check-max-lines --version` plus a newline.
+- **lines-binary.** Track `logo.bin` whose bytes include a NUL byte and more than one line. Run with limit `1`. Exit status is 0, and stdout and stderr are empty.
+- **lines-exclude.** Track a three-line `README.md`. Run with limit `1` and `--exclude '*.md'`. Exit status is 0, and stdout and stderr are empty.
+- **lines-include.** Track a three-line `README.md`, a three-line `src/nested/app.ts`, and a three-line `src/app.test.ts`. Run with limit `2` and `--include 'src/**/*.ts'`. Exit status is 1, stderr is empty, and stdout is `src/app.test.ts:3: 3 lines exceed limit 2` then `src/nested/app.ts:3: 3 lines exceed limit 2`.
 
 ```sh
 sh .agents/skills/playbook-verify-toolshed/session.sh check-max-lines <<'EOF'

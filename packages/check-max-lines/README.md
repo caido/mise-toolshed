@@ -24,7 +24,7 @@ The finding line is the first line past the limit. The message is `<count> lines
 
 A tracked path that cannot be read is a finding at line 1: `tracked path is unreadable`. A symlink counts the link text, not the target. A tracked directory is not a file.
 
-A tracked file whose bytes include a NUL byte is not counted, including when an include glob matches it. A symlink is not read as a binary file. The link text is counted unless that text itself includes a NUL byte.
+A tracked file whose bytes include a NUL byte is not counted, including when an include glob matches it.
 
 A file that is not in the index is not listed.
 
