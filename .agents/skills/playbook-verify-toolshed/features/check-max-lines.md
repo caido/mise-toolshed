@@ -1,6 +1,6 @@
 # check-max-lines
 
-`check-max-lines` lists the files `git ls-files` tracks under the current directory and prints each file whose line count is over the limit argument. Comments and blank lines count. Lockfiles, generated files, test files such as `*.test.*` and `*.spec.*`, and snapshots are skipped when no `--include` glob is set. Markdown and `cases.json` are counted. A file whose bytes include a NUL byte is not counted. `--include` counts only matching files, and an `--exclude` match is not counted. When every counted file is within the limit, the command prints nothing and exits 0. `--version` prints the version. Any other argument list prints usage and does not list files.
+`check-max-lines` lists the files `git ls-files` tracks under the current directory and prints each file whose line count is over the limit argument. Comments and blank lines count. Lockfiles, generated files, test files such as `*.test.*` and `*.spec.*`, and snapshots are not counted when no `--include` glob is set. Markdown and `cases.json` are counted. A file whose bytes include a NUL byte is not counted. `--include` counts only matching files, and an `--exclude` match is not counted. When every counted file is within the limit, the command prints nothing and exits 0. `--version` prints the version. Any other argument list prints usage and does not list files.
 
 ## Sub-features
 
