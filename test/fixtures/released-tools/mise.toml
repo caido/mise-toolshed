@@ -2,6 +2,7 @@
 node = "24.22.0"
 "toolshed:check-exact-versions" = "1.0.0"
 "toolshed:check-lockfiles" = "1.0.1"
+"toolshed:check-max-lines" = "1.0.0"
 "toolshed:check-minimum-release-age" = "1.0.1"
 
 [settings]

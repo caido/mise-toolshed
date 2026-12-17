@@ -45,6 +45,11 @@ version = "1.0.1"
 backend = "toolshed:check-lockfiles"
 specifiers = ["1.0.1"]
 
+[[tools."toolshed:check-max-lines"]]
+version = "1.0.0"
+backend = "toolshed:check-max-lines"
+specifiers = ["1.0.0"]
+
 [[tools."toolshed:check-minimum-release-age"]]
 version = "1.0.1"
 backend = "toolshed:check-minimum-release-age"

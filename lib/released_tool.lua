@@ -6,6 +6,7 @@ local DEFAULT_DOWNLOAD = "https://github.com/caido/mise-toolshed/releases/downlo
 local RELEASED = {
 	"check-exact-versions",
 	"check-lockfiles",
+	"check-max-lines",
 	"check-minimum-release-age",
 }
 

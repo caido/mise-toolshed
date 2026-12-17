@@ -212,19 +212,6 @@ test("markdown, fixtures, and source names that are not skips count", async () =
   });
 });
 
-test("a binary asset with line breaks is still a finding", async () => {
-  await withRepo({ tracked: { "assets/logo.bin": "\0\0\n\n\n" } }, async (root) => {
-    expectResult({
-      result: scan(root, 2),
-      expected: {
-        status: 1,
-        stdout: "assets/logo.bin:3: 3 lines exceed limit 2\n",
-        stderr: "",
-      },
-    });
-  });
-});
-
 test("a compound test or spec extension is skipped, and test/cases.json counts", async () => {
   await withRepo(
     {

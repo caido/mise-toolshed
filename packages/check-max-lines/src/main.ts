@@ -9,11 +9,17 @@ switch (argv.kind) {
     process.exitCode = 0;
     break;
   case "usage":
-    process.stderr.write(`usage: ${TOOL_NAME} <limit> | ${TOOL_NAME} --version\n`);
+    process.stderr.write(
+      `usage: ${TOOL_NAME} <limit> [--include <glob>]... [--exclude <glob>]... | ${TOOL_NAME} --version\n`,
+    );
     process.exitCode = 1;
     break;
   case "scan": {
-    const result = getTrackedFindings(process.cwd(), argv.limit);
+    const result = getTrackedFindings({
+      cwd: process.cwd(),
+      limit: argv.limit,
+      selection: argv.selection,
+    });
     if (result.kind === "error") {
       process.stderr.write(`${TOOL_NAME}: ${result.message}\n`);
       process.exitCode = 1;

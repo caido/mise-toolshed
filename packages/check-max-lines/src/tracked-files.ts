@@ -8,7 +8,7 @@ import {
   type TrackedBody,
 } from "./findings.js";
 import type { LineLimit } from "./parse-argv.js";
-import { isSkippedPath } from "./skip-path.js";
+import { isSelectedPath, type FileSelection } from "./select-path.js";
 
 const GIT_LS_FILES_MAX_BUFFER = 64 * 1024 * 1024;
 
@@ -16,17 +16,25 @@ export type TrackedFindings =
   | { readonly kind: "findings"; readonly findings: readonly LineFinding[] }
   | { readonly kind: "error"; readonly message: string };
 
-export function getTrackedFindings(cwd: string, limit: LineLimit): TrackedFindings {
-  const listed = getTrackedPaths(cwd);
+export function getTrackedFindings(input: {
+  readonly cwd: string;
+  readonly limit: LineLimit;
+  readonly selection: FileSelection;
+}): TrackedFindings {
+  const listed = getTrackedPaths(input.cwd);
   if (listed.kind === "error") return listed;
   const findings: LineFinding[] = [];
   for (const relativePath of listed.paths) {
-    if (isSkippedPath(relativePath)) continue;
-    const body = getTrackedBody({ cwd, relativePath });
-    if (body === undefined) continue;
-    findings.push(...buildFileFindings(body, limit));
+    if (!isSelectedPath(relativePath, input.selection)) continue;
+    const body = getTrackedBody({ cwd: input.cwd, relativePath });
+    if (body === undefined || isBinaryBody(body)) continue;
+    findings.push(...buildFileFindings(body, input.limit));
   }
   return { kind: "findings", findings: toSortedFindings(findings) };
+}
+
+function isBinaryBody(body: TrackedBody): boolean {
+  return body.kind === "bytes" && body.bytes.includes(0);
 }
 
 function getTrackedPaths(
