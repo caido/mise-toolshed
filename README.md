@@ -1,8 +1,8 @@
 # mise-toolshed
 
-[mise](https://mise.jdx.dev/) backend plugin that installs small utility tools.
+[mise](https://mise.jdx.dev/) backend plugin that installs a tool once that tool has a published `<tool>-v*` GitHub release. Drafts and prereleases are left out. A new tool installs when its first release is published. That release does not need a plugin change.
 
-Provided tools:
+Tools this repository publishes:
 
 - **`toolshed:check-exact-versions`**, **`toolshed:check-lockfiles`**, **`toolshed:check-max-lines`**, and **`toolshed:check-minimum-release-age`**: released commands. Pushing `<tool>-v<semver>` publishes `<tool>.mjs` and `SHA256SUMS`. The plugin downloads that release and refuses the install when the SHA-256 does not match. Each tool is first released as `1.0.0`.
 
@@ -23,9 +23,11 @@ toolshed = "https://github.com/caido/mise-toolshed#<40-hex sha>"
 
 `check-max-lines` 1.0.0 does not accept `--include` or `--exclude`, and it counts a file whose bytes include a NUL byte. The next published minor release of `check-max-lines` accepts those flags and does not count that file.
 
-`mise ls-remote toolshed:<tool>` lists bare versions from published GitHub releases whose tag is `<tool>-v*`. Drafts and prereleases are left out. The list is oldest first, in the order GitHub published them, and each entry carries that release's `published_at` as `created_at`. It does not list `latest`. `mise install` downloads `<tool>.mjs` and `SHA256SUMS` from `https://github.com/caido/mise-toolshed/releases/download/<tool>-v<version>/`, checks the digest, and installs the file as `<tool>` on `PATH`. On Windows it also writes `<tool>.cmd` beside that file. The `.cmd` runs the file with `node`.
+`mise search toolshed:` lists every tool with at least one published GitHub release whose tag is `<tool>-v*`. The list is oldest first: a tool appears at its earliest published release. Drafts and prereleases are left out.
 
-A `mirror` option on the tool replaces the GitHub URLs. The mirror serves `<mirror>/<tool>/index.json` in mise's backend index format, oldest first, and serves `<tool>.mjs` and `SHA256SUMS` at `<mirror>/<tool>/<version>/`.
+`mise ls-remote toolshed:<tool>` lists bare versions from those releases. The list is oldest first, in the order GitHub published them, and each entry carries that release's `published_at` as `created_at`. It does not list `latest`. A tool with no published `<tool>-v*` release fails with `unknown tool`. `mise install` downloads `<tool>.mjs` and `SHA256SUMS` from `https://github.com/caido/mise-toolshed/releases/download/<tool>-v<version>/`, checks the digest, and installs the file as `<tool>` on `PATH`. On Windows it also writes `<tool>.cmd` beside that file. The `.cmd` runs the file with `node`. A version with no release file fails with `no release for <tool> <version>`.
+
+Set `mirror` to the base URL of a mirror. For every tool except `check-pins`, `mise ls-remote` fails with `unknown tool` when that tool has no published `<tool>-v*` GitHub release, and otherwise lists versions from `<mirror>/<tool>/index.json`. Set `TOOLSHED_RELEASES_URL` to a local releases document to use that document instead of the GitHub releases URL. Versions still come from `<mirror>/<tool>/index.json`. Set `releases_url` on the tool to list versions from `releases_url`. The mirror supplies `<tool>.mjs` and `SHA256SUMS` at `<mirror>/<tool>/<version>/`.
 
 ```toml
 "toolshed:check-lockfiles" = { version = "1.0.1", mirror = "https://artifacts.example.com" }
@@ -100,7 +102,7 @@ These commands match the CI jobs. Each one installs dependencies from the lockfi
 - `mise run format-fix` writes the formatted files.
 - `mise exec -- node packages/check-max-lines/dist/check-max-lines.mjs 250` reports a tracked file over 250 lines. `mise run build` writes that bundle first.
 
-The Test plugin job runs one mise scenario per file in `test/plugin` on `windows-latest`, `macos-latest`, and `ubuntu-latest`: list versions, fresh install, an install whose data and cache paths contain a space, `@latest`, `--force` reinstall, upgrade, uninstall, a checksum mismatch, and a missing release. The same job installs `test/fixtures/released-tools` from its lockfile and runs each pinned tool. `test/released-fixture.test.mjs` fails when a released tool is missing from that fixture or the fixture is derived from the released list.
+The Test plugin job runs one mise scenario per file in `test/plugin` on `windows-latest`, `macos-latest`, and `ubuntu-latest`: list versions, fresh install, an install whose data and cache paths contain a space, `@latest`, `--force` reinstall, upgrade, uninstall, a checksum mismatch, and a missing release. The same job installs `test/fixtures/released-tools` from its lockfile and runs each pinned tool. `test/released-fixture.test.mjs` fails when a tool is missing from that fixture or the fixture is derived from the tool list.
 
 `mise run format` is the CI job. `mise run format-fix` is the local command that writes.
 
@@ -110,11 +112,12 @@ Plugin files are at the repository root. Workspace packages are under `packages/
 
 - `metadata.lua` declares the mise plugin toolshed.
 - `hooks/` has the mise backend entry points `backend_install.lua`, `backend_list_versions.lua`, `backend_list_tools.lua`, and `backend_exec_env.lua`.
-- `lib/released_tool.lua` lists and installs released tools from checksummed GitHub releases.
+- `lib/release_tag.lua` splits a published tag into a tool name and a semver version.
+- `lib/released_tool.lua` lists tools from published `<tool>-v*` GitHub releases and installs the checksummed release file. `check-pins` stays known for `mise ls-remote` and `mise install` refuses it.
 - `packages/shared` is private scanner code. It has no build and it is not released.
 - `packages/check-exact-versions`, `packages/check-lockfiles`, `packages/check-max-lines`, and `packages/check-minimum-release-age` are private CLIs. What `check-exact-versions` flags is in [packages/check-exact-versions/README.md](packages/check-exact-versions/README.md). What `check-max-lines` flags is in [packages/check-max-lines/README.md](packages/check-max-lines/README.md). What `check-minimum-release-age` flags is in [packages/check-minimum-release-age/README.md](packages/check-minimum-release-age/README.md).
 - `scripts/build-package.mjs` bundles a package.
-- `test/fixtures/released-tools` pins every released tool. `test/released-fixture.test.mjs` fails when one is missing or the fixture is derived from the released list.
+- `test/fixtures/released-tools` pins every tool. `test/released-fixture.test.mjs` fails when one is missing or the fixture is derived from the tool list.
 - `test/plugin` has one mise scenario per file. The Test plugin job runs each file on Windows, macOS, and Linux.
 - `test/release-plan.test.ts` and `test/released-tool.test.ts` cover release planning and checksummed installs.
 - `test/stage-release.test.ts` drives `scripts/stage-release.sh`, and `.agents/skills/playbook-verify-toolshed/SKILL.md` drives check-exact-versions, check-lockfiles, check-max-lines, check-minimum-release-age, and that script.

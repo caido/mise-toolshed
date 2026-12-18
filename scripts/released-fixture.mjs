@@ -2,19 +2,11 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { versionedTools } from "./check-bump-tools.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const luaPath = path.join(repoRoot, "lib/released_tool.lua");
 const fixturePath = path.join(repoRoot, "test/fixtures/released-tools/mise.toml");
 const exactVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-
-export function releasedToolNames(luaSource) {
-  const body = /local RELEASED = \{([^}]+)\}/.exec(luaSource);
-  if (body === null) {
-    throw new Error("RELEASED list is missing");
-  }
-  return [...body[1].matchAll(/"([a-z0-9-]+)"/g)].map((match) => match[1]);
-}
 
 export function toolshedPins(fixtureText) {
   const pins = new Map();
@@ -87,7 +79,7 @@ function invokedAsCli() {
 }
 
 if (invokedAsCli()) {
-  const releasedNames = releasedToolNames(readFileSync(luaPath, "utf8"));
+  const releasedNames = versionedTools(repoRoot);
   const fixtureText = readFileSync(fixturePath, "utf8");
   const failure = fixtureFailure(releasedNames, fixtureText);
   if (failure !== null) {

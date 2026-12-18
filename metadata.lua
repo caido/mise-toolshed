@@ -8,6 +8,6 @@ PLUGIN = { -- luacheck: ignore
 	author = "Caido",
 	homepage = "https://github.com/caido/mise-toolshed",
 	notes = {
-		"check-exact-versions, check-lockfiles, check-max-lines, and check-minimum-release-age versions are <tool>-v* GitHub releases. The plugin verifies SHA256SUMS before it installs the file. node must be on PATH to run them.",
+		"A tool with a published <tool>-v* GitHub release installs from that release. The plugin verifies SHA256SUMS before it installs the file. node must be on PATH to run it. check-pins is not installed.",
 	},
 }

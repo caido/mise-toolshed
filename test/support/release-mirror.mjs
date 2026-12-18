@@ -15,13 +15,16 @@ function serve(root) {
       response.end();
       return;
     }
+    let body;
     try {
-      response.writeHead(200);
-      response.end(readFileSync(file));
+      body = readFileSync(file);
     } catch {
       response.writeHead(404);
       response.end();
+      return;
     }
+    response.writeHead(200);
+    response.end(body);
   });
   return new Promise((resolve, reject) => {
     server.listen(0, "127.0.0.1", () => {
