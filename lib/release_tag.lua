@@ -4,7 +4,7 @@ function M.is_tool_name(name)
 	return type(name) == "string" and string.match(name, "^[a-z0-9][a-z0-9-]*$") ~= nil
 end
 
-function M.is_version(version)
+function M.is_url_path_segment(version)
 	if type(version) ~= "string" or version == "" then
 		return false
 	end
@@ -33,7 +33,7 @@ local function is_build_ident(text)
 	return text ~= nil and text ~= "" and string.match(text, "^[0-9A-Za-z-]+$") ~= nil
 end
 
-local function is_dot_list(text, ident)
+local function is_dot_separated(text, ident)
 	if text == nil or text == "" then
 		return false
 	end
@@ -53,7 +53,7 @@ end
 
 -- Semver, including build metadata, is the version text after "<tool>-v".
 local function is_semver(version)
-	if not M.is_version(version) then
+	if type(version) ~= "string" or version == "" then
 		return false
 	end
 	local core, rest = string.match(version, "^(%d+%.%d+%.%d+)(.*)$")
@@ -81,10 +81,10 @@ local function is_semver(version)
 	else
 		return false
 	end
-	if prerelease ~= nil and not is_dot_list(prerelease, is_prerelease_ident) then
+	if prerelease ~= nil and not is_dot_separated(prerelease, is_prerelease_ident) then
 		return false
 	end
-	if build ~= nil and not is_dot_list(build, is_build_ident) then
+	if build ~= nil and not is_dot_separated(build, is_build_ident) then
 		return false
 	end
 	return true

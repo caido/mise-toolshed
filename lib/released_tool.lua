@@ -37,7 +37,7 @@ end
 local tags = require("release_tag")
 
 local function assert_version(tool, version)
-	if not tags.is_version(version) then
+	if not tags.is_url_path_segment(version) then
 		error("not a " .. tool .. " version: " .. tostring(version))
 	end
 end
@@ -134,7 +134,7 @@ function M.get_published_tool_names()
 	return names
 end
 
-local function github_versions(tool, api)
+local function get_versions(tool, api)
 	local versions = {}
 	local seen = {}
 	for _, entry in ipairs(build_published_releases(get_release_pages(api))) do
@@ -175,14 +175,14 @@ function M.list_versions(tool, options)
 	local mirror = mirror_of(options)
 	-- A releases_url lists from a GitHub-shaped document. mirror still supplies the files.
 	if is_releases_url_set(options) or mirror == nil then
-		local versions = github_versions(name, releases_api(options))
+		local versions = get_versions(name, releases_api(options))
 		if #versions == 0 and not is_legacy(name) then
 			error("unknown tool: " .. name)
 		end
 		return versions
 	end
 	if not is_legacy(name) then
-		local published = github_versions(name, releases_api(nil))
+		local published = get_versions(name, releases_api(nil))
 		if #published == 0 then
 			error("unknown tool: " .. name)
 		end
