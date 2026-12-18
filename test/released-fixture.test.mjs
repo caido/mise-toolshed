@@ -2,19 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import {
-  derivedFixtureText,
-  fixtureFailure,
-  releasedToolNames,
-  toolshedPins,
-} from "../scripts/released-fixture.mjs";
+import { versionedTools } from "../scripts/check-bump-tools.mjs";
+import { derivedFixtureText, fixtureFailure, toolshedPins } from "../scripts/released-fixture.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const fixtureText = readFileSync(
   new URL("./fixtures/released-tools/mise.toml", import.meta.url),
   "utf8",
 );
-const released = releasedToolNames(repoRoot);
+const released = versionedTools(repoRoot);
 
 test("the fixture pins every released tool", () => {
   assert.equal(fixtureFailure(released, fixtureText), null);

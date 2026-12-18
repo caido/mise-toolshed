@@ -8,10 +8,6 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const fixturePath = path.join(repoRoot, "test/fixtures/released-tools/mise.toml");
 const exactVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
-export function releasedToolNames(root) {
-  return versionedTools(root);
-}
-
 export function toolshedPins(fixtureText) {
   const pins = new Map();
   let inTools = false;
@@ -83,7 +79,7 @@ function invokedAsCli() {
 }
 
 if (invokedAsCli()) {
-  const releasedNames = releasedToolNames(repoRoot);
+  const releasedNames = versionedTools(repoRoot);
   const fixtureText = readFileSync(fixturePath, "utf8");
   const failure = fixtureFailure(releasedNames, fixtureText);
   if (failure !== null) {

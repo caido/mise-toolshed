@@ -202,29 +202,32 @@ local function is_releases_url_set(options)
 end
 
 function M.list_versions(tool, options)
-	parse_tool_name(tool)
+	local name = parse_tool_name(tool)
+	local mirror = mirror_of(options)
 	-- A releases_url lists from a GitHub-shaped document. mirror still supplies the files.
-	if not is_releases_url_set(options) then
-		local mirror = mirror_of(options)
-		if mirror ~= nil then
-			return mirror_versions(tool, mirror)
+	if is_releases_url_set(options) or mirror == nil then
+		local versions = github_versions(name, releases_api(options))
+		if #versions == 0 and not is_legacy(name) then
+			error("unknown tool: " .. name)
+		end
+		return versions
+	end
+	if not is_legacy(name) then
+		local published = github_versions(name, releases_api(nil))
+		if #published == 0 then
+			error("unknown tool: " .. name)
 		end
 	end
-	local versions = github_versions(tool, releases_api(options))
-	if #versions == 0 and not is_legacy(tool) then
-		error("unknown tool: " .. tool)
-	end
-	return versions
+	return mirror_versions(name, mirror)
 end
 
 local release_install = require("release_install")
 
 function M.install(ctx)
-	local tool = ctx.tool
-	if is_legacy(tool) then
-		error(tool .. " is not installable")
+	local name = parse_tool_name(ctx.tool)
+	if is_legacy(name) then
+		error(name .. " is not installable")
 	end
-	parse_tool_name(tool)
 	release_install.install(ctx, {
 		mirror_of = mirror_of,
 		assert_version = assert_version,

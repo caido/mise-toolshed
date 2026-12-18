@@ -149,6 +149,21 @@ await test("a tool that exists only as a published release is listed and install
   assert.notEqual(unknown.status, 0);
   assert.match(unknown.stderr, /unknown tool: not-a-tool/);
 
+  await writeFile(
+    path.join(project, "mise.toml"),
+    `[tools]\n"toolshed:not-a-tool" = { version = "1.0.0", mirror = "${mirror.url}" }\n`,
+  );
+  const mirroredUnknown = run("mise", ["ls-remote", "toolshed:not-a-tool"], {
+    cwd: project,
+    env: miseEnv,
+  });
+  assert.notEqual(mirroredUnknown.status, 0);
+  assert.match(mirroredUnknown.stderr, /unknown tool: not-a-tool/);
+  await writeFile(
+    path.join(project, "mise.toml"),
+    `[tools]\n"toolshed:release-only" = { version = "1.0.0", releases_url = "${mirror.url}/releases.json", mirror = "${mirror.url}" }\n`,
+  );
+
   const legacy = run("mise", ["ls-remote", "toolshed:check-pins"], {
     cwd: project,
     env: miseEnv,

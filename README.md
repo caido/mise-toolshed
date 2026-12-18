@@ -102,7 +102,7 @@ These commands match the CI jobs. Each one installs dependencies from the lockfi
 - `mise run format-fix` writes the formatted files.
 - `mise exec -- node packages/check-max-lines/dist/check-max-lines.mjs 250` reports a tracked file over 250 lines. `mise run build` writes that bundle first.
 
-The Test plugin job runs one mise scenario per file in `test/plugin` on `windows-latest`, `macos-latest`, and `ubuntu-latest`: list versions, fresh install, an install whose data and cache paths contain a space, `@latest`, `--force` reinstall, upgrade, uninstall, a checksum mismatch, and a missing release. The same job installs `test/fixtures/released-tools` from its lockfile and runs each pinned tool. `test/released-fixture.test.mjs` fails when a versioned package is missing from that fixture or the fixture is derived from the versioned package list.
+The Test plugin job runs one mise scenario per file in `test/plugin` on `windows-latest`, `macos-latest`, and `ubuntu-latest`: list versions, fresh install, an install whose data and cache paths contain a space, `@latest`, `--force` reinstall, upgrade, uninstall, a checksum mismatch, and a missing release. The same job installs `test/fixtures/released-tools` from its lockfile and runs each pinned tool. `test/released-fixture.test.mjs` fails when a tool is missing from that fixture or the fixture is derived from the tool list.
 
 `mise run format` is the CI job. `mise run format-fix` is the local command that writes.
 
@@ -116,7 +116,7 @@ Plugin files are at the repository root. Workspace packages are under `packages/
 - `packages/shared` is private scanner code. It has no build and it is not released.
 - `packages/check-exact-versions`, `packages/check-lockfiles`, `packages/check-max-lines`, and `packages/check-minimum-release-age` are private CLIs. What `check-exact-versions` flags is in [packages/check-exact-versions/README.md](packages/check-exact-versions/README.md). What `check-max-lines` flags is in [packages/check-max-lines/README.md](packages/check-max-lines/README.md). What `check-minimum-release-age` flags is in [packages/check-minimum-release-age/README.md](packages/check-minimum-release-age/README.md).
 - `scripts/build-package.mjs` bundles a package.
-- `test/fixtures/released-tools` pins every versioned package. `test/released-fixture.test.mjs` fails when one is missing or the fixture is derived from that list.
+- `test/fixtures/released-tools` pins every tool. `test/released-fixture.test.mjs` fails when one is missing or the fixture is derived from the tool list.
 - `test/plugin` has one mise scenario per file. The Test plugin job runs each file on Windows, macOS, and Linux.
 - `test/release-plan.test.ts` and `test/released-tool.test.ts` cover release planning and checksummed installs.
 - `test/stage-release.test.ts` drives `scripts/stage-release.sh`, and `.agents/skills/playbook-verify-toolshed/SKILL.md` drives check-exact-versions, check-lockfiles, check-max-lines, check-minimum-release-age, and that script.
