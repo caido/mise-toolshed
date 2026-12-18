@@ -1,27 +1,65 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import test from "node:test";
 import { mise, must, withPlugin } from "./plugin/support.mjs";
+import { startMirror } from "./support/release-mirror.mjs";
 
-const names = [
-  "check-exact-versions",
-  "check-lockfiles",
-  "check-max-lines",
-  "check-minimum-release-age",
+// GitHub lists newest first. The plugin walks that list oldest first.
+const releases = [
+  {
+    tag_name: "prerelease-only-v1.0.0",
+    draft: false,
+    prerelease: true,
+    published_at: "2026-12-03T00:00:00Z",
+  },
+  {
+    tag_name: "draft-only-v1.0.0",
+    draft: true,
+    prerelease: false,
+    published_at: "2026-12-02T00:00:00Z",
+  },
+  {
+    tag_name: "release-only-v1.0.0",
+    draft: false,
+    prerelease: false,
+    published_at: "2026-11-01T00:00:00Z",
+  },
+  {
+    tag_name: "check-exact-versions-v1.0.0",
+    draft: false,
+    prerelease: false,
+    published_at: "2026-10-01T00:00:00Z",
+  },
 ];
 
-test("mise search lists the released tools", async () => {
-  await withPlugin(({ env, project }) => {
-    const listed = must(
-      mise(env, project, ["search", "toolshed:", "--match-type", "contains", "--no-header"]),
-      "search",
-    );
-    const found = names.map((name) => listed.indexOf(`toolshed:${name}`));
-    assert.ok(
-      found.every((index) => index >= 0),
-      listed,
-    );
-    for (let index = 1; index < found.length; index += 1) {
-      assert.ok((found[index - 1] ?? -1) < (found[index] ?? -1), listed);
-    }
-  });
+const names = ["check-exact-versions", "release-only"];
+
+test("mise search lists tools that have a published release", async () => {
+  const work = await mkdtemp(path.join(tmpdir(), "toolshed-catalog-"));
+  await writeFile(path.join(work, "releases.json"), `${JSON.stringify(releases)}\n`);
+  const mirror = await startMirror(work);
+  try {
+    await withPlugin(({ env, project }) => {
+      env.TOOLSHED_RELEASES_URL = `${mirror.url}/releases.json`;
+      const listed = must(
+        mise(env, project, ["search", "toolshed:", "--match-type", "contains", "--no-header"]),
+        "search",
+      );
+      const found = names.map((name) => listed.indexOf(`toolshed:${name}`));
+      assert.ok(
+        found.every((index) => index >= 0),
+        listed,
+      );
+      for (let index = 1; index < found.length; index += 1) {
+        assert.ok((found[index - 1] ?? -1) < (found[index] ?? -1), listed);
+      }
+      assert.equal(listed.includes("toolshed:draft-only"), false, listed);
+      assert.equal(listed.includes("toolshed:prerelease-only"), false, listed);
+    });
+  } finally {
+    await mirror.close();
+    await rm(work, { recursive: true, force: true });
+  }
 });

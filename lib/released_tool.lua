@@ -3,44 +3,17 @@ local M = {}
 local DEFAULT_API = "https://api.github.com/repos/caido/mise-toolshed/releases?per_page=100"
 local DEFAULT_DOWNLOAD = "https://github.com/caido/mise-toolshed/releases/download"
 
-local RELEASED = {
-	"check-exact-versions",
-	"check-lockfiles",
-	"check-max-lines",
-	"check-minimum-release-age",
-}
-
 local LEGACY = {
 	"check-pins",
 }
 
-local released_set = {}
-for _, name in ipairs(RELEASED) do
-	released_set[name] = true
-end
-
-local known_set = {}
-for _, name in ipairs(RELEASED) do
-	known_set[name] = true
-end
+local legacy_set = {}
 for _, name in ipairs(LEGACY) do
-	known_set[name] = true
+	legacy_set[name] = true
 end
 
-function M.is_released(tool)
-	return released_set[tool] == true
-end
-
-function M.is_known(tool)
-	return known_set[tool] == true
-end
-
-function M.released_names()
-	local names = {}
-	for index, name in ipairs(RELEASED) do
-		names[index] = name
-	end
-	return names
+local function is_legacy(tool)
+	return legacy_set[tool] == true
 end
 
 local function trim_slash(url)
@@ -75,6 +48,38 @@ local function assert_version(tool, version)
 	end
 end
 
+-- A published release tag is <tool>-v<version>. The version is the text after the last "-v".
+local function parse_tool_tag(tag)
+	if type(tag) ~= "string" then
+		return nil
+	end
+	local tool, version = string.match(tag, "^(.*)-v(.+)$")
+	if tool == nil or version == nil then
+		return nil
+	end
+	if string.match(tool, "^[a-z0-9][a-z0-9-]*$") == nil then
+		return nil
+	end
+	if
+		version == ""
+		or string.find(version, "/", 1, true)
+		or string.find(version, "\\", 1, true)
+		or string.find(version, "..", 1, true)
+		or string.find(version, "?", 1, true)
+		or string.find(version, "#", 1, true)
+	then
+		return nil
+	end
+	return tool, version
+end
+
+local function parse_tool_name(tool)
+	if type(tool) ~= "string" or string.match(tool, "^[a-z0-9][a-z0-9-]*$") == nil then
+		error("unknown tool: " .. tostring(tool))
+	end
+	return tool
+end
+
 local function next_link(link)
 	if type(link) ~= "string" then
 		return nil
@@ -89,22 +94,24 @@ local function next_link(link)
 	return nil
 end
 
--- Tests point releases_url at a local document with the GitHub releases shape.
+-- Tests point releases_url, or TOOLSHED_RELEASES_URL when no tool is selected, at a local GitHub releases document.
 local function releases_api(options)
-	if type(options) ~= "table" then
-		return DEFAULT_API
+	if type(options) == "table" then
+		local url = options.releases_url
+		if type(url) == "string" and url ~= "" then
+			return url
+		end
 	end
-	local url = options.releases_url
-	if type(url) ~= "string" or url == "" then
-		return DEFAULT_API
+	local from_env = os.getenv("TOOLSHED_RELEASES_URL")
+	if type(from_env) == "string" and from_env ~= "" then
+		return from_env
 	end
-	return url
+	return DEFAULT_API
 end
 
-local function github_versions(tool, api)
+local function get_release_pages(api)
 	local http = require("http")
 	local json = require("json")
-	local prefix = tool .. "-v"
 	local pages = {}
 	local url = api
 	local headers = {
@@ -126,28 +133,50 @@ local function github_versions(tool, api)
 	if url ~= nil then
 		error("too many GitHub release pages")
 	end
-	local versions = {}
-	local seen = {}
+	return pages
+end
+
+local function build_published_releases(pages)
+	local found = {}
 	for page_index = #pages, 1, -1 do
 		local page = pages[page_index]
 		for index = #page, 1, -1 do
 			local release = page[index]
-			local tag = type(release) == "table" and release.tag_name or nil
 			local unpublished = type(release) == "table" and (release.draft == true or release.prerelease == true)
-			if unpublished then
-				tag = nil
+			local tag = type(release) == "table" and not unpublished and release.tag_name or nil
+			local tool, version = parse_tool_tag(tag)
+			if tool ~= nil then
+				found[#found + 1] = { release = release, tool = tool, version = version }
 			end
-			if type(tag) == "string" and string.sub(tag, 1, #prefix) == prefix then
-				local version = string.sub(tag, #prefix + 1)
-				if version ~= "" and not seen[version] then
-					seen[version] = true
-					local entry = { version = version }
-					if type(release.published_at) == "string" and release.published_at ~= "" then
-						entry.created_at = release.published_at
-					end
-					versions[#versions + 1] = entry
-				end
+		end
+	end
+	return found
+end
+
+function M.get_published_tool_names()
+	local names = {}
+	local seen = {}
+	for _, entry in ipairs(build_published_releases(get_release_pages(releases_api(nil)))) do
+		if not seen[entry.tool] then
+			seen[entry.tool] = true
+			names[#names + 1] = entry.tool
+		end
+	end
+	return names
+end
+
+local function github_versions(tool, api)
+	local versions = {}
+	local seen = {}
+	for _, entry in ipairs(build_published_releases(get_release_pages(api))) do
+		if entry.tool == tool and not seen[entry.version] then
+			seen[entry.version] = true
+			local item = { version = entry.version }
+			local published_at = entry.release.published_at
+			if type(published_at) == "string" and published_at ~= "" then
+				item.created_at = published_at
 			end
+			versions[#versions + 1] = item
 		end
 	end
 	return versions
@@ -168,31 +197,34 @@ local function mirror_versions(tool, mirror)
 	return decoded.versions
 end
 
+local function is_releases_url_set(options)
+	return type(options) == "table" and type(options.releases_url) == "string" and options.releases_url ~= ""
+end
+
 function M.list_versions(tool, options)
-	if not M.is_known(tool) then
-		error("unknown tool: " .. tostring(tool))
-	end
+	parse_tool_name(tool)
 	-- A releases_url lists from a GitHub-shaped document. mirror still supplies the files.
-	if type(options) == "table" and type(options.releases_url) == "string" and options.releases_url ~= "" then
-		return github_versions(tool, options.releases_url)
+	if not is_releases_url_set(options) then
+		local mirror = mirror_of(options)
+		if mirror ~= nil then
+			return mirror_versions(tool, mirror)
+		end
 	end
-	local mirror = mirror_of(options)
-	if mirror ~= nil then
-		return mirror_versions(tool, mirror)
+	local versions = github_versions(tool, releases_api(options))
+	if #versions == 0 and not is_legacy(tool) then
+		error("unknown tool: " .. tool)
 	end
-	return github_versions(tool, releases_api(options))
+	return versions
 end
 
 local release_install = require("release_install")
 
 function M.install(ctx)
 	local tool = ctx.tool
-	if M.is_known(tool) and not M.is_released(tool) then
+	if is_legacy(tool) then
 		error(tool .. " is not installable")
 	end
-	if not M.is_released(tool) then
-		error("unknown tool: " .. tostring(tool))
-	end
+	parse_tool_name(tool)
 	release_install.install(ctx, {
 		mirror_of = mirror_of,
 		assert_version = assert_version,

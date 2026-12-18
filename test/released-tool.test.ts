@@ -127,6 +127,10 @@ await test("mise installs check-exact-versions only when SHA256SUMS matches", as
     created_at: `2024-0${index + 1}-01T00:00:00Z`,
   }));
   await writeFile(path.join(toolRoot, "index.json"), `${JSON.stringify({ versions }, null, 2)}\n`);
+  await writeFile(
+    path.join(releases, "releases.json"),
+    `${JSON.stringify([{ tag_name: "check-exact-versions-v1.0.0", draft: false, prerelease: false, published_at: "2024-01-01T00:00:00Z" }])}\n`,
+  );
 
   const mirror = await startMirror(releases);
   t.after(() => mirror.close());
@@ -146,6 +150,7 @@ await test("mise installs check-exact-versions only when SHA256SUMS matches", as
     MISE_GLOBAL_CONFIG_FILE: path.join(home, "config/config.toml"),
     MISE_SYSTEM_CONFIG_FILE: path.join(home, "config/system.toml"),
     MISE_YES: "1",
+    TOOLSHED_RELEASES_URL: `${mirror.url}/releases.json`,
   };
   await writeFile(miseEnv.MISE_GLOBAL_CONFIG_FILE ?? "", "");
   await writeFile(miseEnv.MISE_SYSTEM_CONFIG_FILE ?? "", "");
@@ -176,6 +181,7 @@ await test("mise installs check-exact-versions only when SHA256SUMS matches", as
       env: miseEnv,
     });
     assert.notEqual(unknown.status, 0);
+    assert.match(unknown.stderr, /unknown tool: not-a-tool/);
   });
 
   await t.test("installs 1.0.0 on PATH", async () => {
