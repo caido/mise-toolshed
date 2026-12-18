@@ -34,47 +34,52 @@ local function mirror_of(options)
 	return trim_slash(mirror)
 end
 
+local function is_tool_name(name)
+	return type(name) == "string" and string.match(name, "^[a-z0-9][a-z0-9-]*$") ~= nil
+end
+
+local function is_version(version)
+	if type(version) ~= "string" or version == "" then
+		return false
+	end
+	return string.find(version, "/", 1, true) == nil
+		and string.find(version, "\\", 1, true) == nil
+		and string.find(version, "..", 1, true) == nil
+		and string.find(version, "?", 1, true) == nil
+		and string.find(version, "#", 1, true) == nil
+end
+
 local function assert_version(tool, version)
-	if
-		type(version) ~= "string"
-		or version == ""
-		or string.find(version, "/", 1, true)
-		or string.find(version, "\\", 1, true)
-		or string.find(version, "..", 1, true)
-		or string.find(version, "?", 1, true)
-		or string.find(version, "#", 1, true)
-	then
+	if not is_version(version) then
 		error("not a " .. tool .. " version: " .. tostring(version))
 	end
 end
 
--- A published release tag is <tool>-v<version>. The version is the text after the last "-v".
+-- The rightmost "-v" with a tool-shaped name wins, so the version may contain "-v".
 local function parse_tool_tag(tag)
 	if type(tag) ~= "string" then
 		return nil
 	end
-	local tool, version = string.match(tag, "^(.*)-v(.+)$")
-	if tool == nil or version == nil then
-		return nil
-	end
-	if string.match(tool, "^[a-z0-9][a-z0-9-]*$") == nil then
-		return nil
-	end
-	if
-		version == ""
-		or string.find(version, "/", 1, true)
-		or string.find(version, "\\", 1, true)
-		or string.find(version, "..", 1, true)
-		or string.find(version, "?", 1, true)
-		or string.find(version, "#", 1, true)
-	then
-		return nil
+	local tool, version
+	local from = 1
+	while true do
+		local sep = string.find(tag, "-v", from, true)
+		if sep == nil then
+			break
+		end
+		local candidate = string.sub(tag, 1, sep - 1)
+		local rest = string.sub(tag, sep + 2)
+		if is_tool_name(candidate) and is_version(rest) then
+			tool = candidate
+			version = rest
+		end
+		from = sep + 2
 	end
 	return tool, version
 end
 
 local function parse_tool_name(tool)
-	if type(tool) ~= "string" or string.match(tool, "^[a-z0-9][a-z0-9-]*$") == nil then
+	if not is_tool_name(tool) then
 		error("unknown tool: " .. tostring(tool))
 	end
 	return tool

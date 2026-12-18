@@ -27,7 +27,7 @@ toolshed = "https://github.com/caido/mise-toolshed#<40-hex sha>"
 
 `mise ls-remote toolshed:<tool>` lists bare versions from those releases. The list is oldest first, in the order GitHub published them, and each entry carries that release's `published_at` as `created_at`. It does not list `latest`. A tool with no published `<tool>-v*` release fails with `unknown tool`. `mise install` downloads `<tool>.mjs` and `SHA256SUMS` from `https://github.com/caido/mise-toolshed/releases/download/<tool>-v<version>/`, checks the digest, and installs the file as `<tool>` on `PATH`. On Windows it also writes `<tool>.cmd` beside that file. The `.cmd` runs the file with `node`. A version with no release file fails with `no release for <tool> <version>`.
 
-A `mirror` option on the tool replaces the GitHub URLs. The mirror serves `<mirror>/<tool>/index.json` in mise's backend index format, oldest first, and serves `<tool>.mjs` and `SHA256SUMS` at `<mirror>/<tool>/<version>/`.
+A `mirror` option supplies `<mirror>/<tool>/index.json` in mise's backend index format, oldest first, and `<tool>.mjs` and `SHA256SUMS` at `<mirror>/<tool>/<version>/`. For every tool except `check-pins`, `mise ls-remote` reads the GitHub releases document before that index. `TOOLSHED_RELEASES_URL`, when set, is that document. The mirror still lists the versions. A `releases_url` on the tool lists versions from that URL, and the mirror still supplies the files.
 
 ```toml
 "toolshed:check-lockfiles" = { version = "1.0.1", mirror = "https://artifacts.example.com" }
