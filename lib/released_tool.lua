@@ -122,7 +122,7 @@ local function get_tag_name(entry)
 end
 
 -- Oldest published_at first. A missing time sorts last. Equal times use the tag.
-local function is_before(left, right)
+local function is_earlier_release(left, right)
 	local left_at = get_published_at(left)
 	local right_at = get_published_at(right)
 	if left_at ~= nil and right_at == nil then
@@ -149,7 +149,7 @@ local function build_published_releases(pages)
 			end
 		end
 	end
-	table.sort(found, is_before)
+	table.sort(found, is_earlier_release)
 	return found
 end
 
@@ -172,8 +172,8 @@ local function get_versions(tool, api)
 		if entry.tool == tool and not seen[entry.version] then
 			seen[entry.version] = true
 			local item = { version = entry.version }
-			local published_at = entry.release.published_at
-			if type(published_at) == "string" and published_at ~= "" then
+			local published_at = get_published_at(entry)
+			if published_at ~= nil then
 				item.created_at = published_at
 			end
 			versions[#versions + 1] = item

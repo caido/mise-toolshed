@@ -1,6 +1,6 @@
 # mise-toolshed
 
-[mise](https://mise.jdx.dev/) backend plugin that installs a tool once that tool has a published `<tool>-v*` GitHub release. Drafts and prereleases are left out. A new tool installs when its first release ships. That release does not need a plugin change.
+[mise](https://mise.jdx.dev/) backend plugin that installs a tool once that tool has a published `<tool>-v*` GitHub release. Drafts and prereleases are left out. A new tool installs when its first release is published. That release does not need a plugin change.
 
 Tools this repository publishes:
 

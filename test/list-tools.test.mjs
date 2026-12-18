@@ -87,13 +87,13 @@ test("mise search orders tools by published_at, not by document order", async ()
       published_at: "2020-01-01T00:00:00Z",
     },
     {
-      tag_name: "alpha-tie-v1.0.0",
+      tag_name: "zeta-tie-v1.0.0",
       draft: false,
       prerelease: false,
       published_at: "2022-01-01T00:00:00Z",
     },
     {
-      tag_name: "zeta-tie-v1.0.0",
+      tag_name: "alpha-tie-v1.0.0",
       draft: false,
       prerelease: false,
       published_at: "2022-01-01T00:00:00Z",
