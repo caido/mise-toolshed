@@ -105,12 +105,42 @@ local function get_release_pages(api)
 	return pages
 end
 
+local function get_published_at(entry)
+	local published_at = entry.release.published_at
+	if type(published_at) ~= "string" or published_at == "" then
+		return nil
+	end
+	return published_at
+end
+
+local function get_tag_name(entry)
+	local tag = entry.release.tag_name
+	if type(tag) ~= "string" then
+		return ""
+	end
+	return tag
+end
+
+-- Oldest published_at first. A missing time sorts last. Equal times use the tag.
+local function is_before(left, right)
+	local left_at = get_published_at(left)
+	local right_at = get_published_at(right)
+	if left_at ~= nil and right_at == nil then
+		return true
+	end
+	if left_at == nil and right_at ~= nil then
+		return false
+	end
+	if left_at ~= nil and right_at ~= nil and left_at ~= right_at then
+		return left_at < right_at
+	end
+	return get_tag_name(left) < get_tag_name(right)
+end
+
 local function build_published_releases(pages)
 	local found = {}
-	for page_index = #pages, 1, -1 do
-		local page = pages[page_index]
-		for index = #page, 1, -1 do
-			local release = page[index]
+	for _, page in ipairs(pages) do
+		for _, release in ipairs(page) do
 			local unpublished = type(release) == "table" and (release.draft == true or release.prerelease == true)
 			local tag = type(release) == "table" and not unpublished and release.tag_name or nil
 			local tool, version = tags.parse_tool_tag(tag)
@@ -119,6 +149,7 @@ local function build_published_releases(pages)
 			end
 		end
 	end
+	table.sort(found, is_before)
 	return found
 end
 
