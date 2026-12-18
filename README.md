@@ -27,7 +27,7 @@ toolshed = "https://github.com/caido/mise-toolshed#<40-hex sha>"
 
 `mise ls-remote toolshed:<tool>` lists bare versions from those releases. The list is oldest first, in the order GitHub published them, and each entry carries that release's `published_at` as `created_at`. It does not list `latest`. A tool with no published `<tool>-v*` release fails with `unknown tool`. `mise install` downloads `<tool>.mjs` and `SHA256SUMS` from `https://github.com/caido/mise-toolshed/releases/download/<tool>-v<version>/`, checks the digest, and installs the file as `<tool>` on `PATH`. On Windows it also writes `<tool>.cmd` beside that file. The `.cmd` runs the file with `node`. A version with no release file fails with `no release for <tool> <version>`.
 
-A `mirror` option supplies `<mirror>/<tool>/index.json` in mise's backend index format, oldest first, and `<tool>.mjs` and `SHA256SUMS` at `<mirror>/<tool>/<version>/`. For every tool except `check-pins`, `mise ls-remote` reads the GitHub releases document before that index. `TOOLSHED_RELEASES_URL`, when set, is that document. The mirror still lists the versions. A `releases_url` on the tool lists versions from that URL, and the mirror still supplies the files.
+Set `mirror` to the base URL of a mirror. For every tool except `check-pins`, `mise ls-remote` reads the GitHub releases document, then lists versions from `<mirror>/<tool>/index.json`. Set `TOOLSHED_RELEASES_URL` to a local releases document to replace that GitHub URL. The mirror still lists the versions. Set `releases_url` on the tool to list versions from that URL. The mirror still supplies `<tool>.mjs` and `SHA256SUMS` at `<mirror>/<tool>/<version>/`.
 
 ```toml
 "toolshed:check-lockfiles" = { version = "1.0.1", mirror = "https://artifacts.example.com" }
@@ -112,6 +112,7 @@ Plugin files are at the repository root. Workspace packages are under `packages/
 
 - `metadata.lua` declares the mise plugin toolshed.
 - `hooks/` has the mise backend entry points `backend_install.lua`, `backend_list_versions.lua`, `backend_list_tools.lua`, and `backend_exec_env.lua`.
+- `lib/release_tag.lua` splits a published tag into a tool name and a semver version.
 - `lib/released_tool.lua` lists tools from published `<tool>-v*` GitHub releases and installs the checksummed release file. `check-pins` stays known for `mise ls-remote` and `mise install` refuses it.
 - `packages/shared` is private scanner code. It has no build and it is not released.
 - `packages/check-exact-versions`, `packages/check-lockfiles`, `packages/check-max-lines`, and `packages/check-minimum-release-age` are private CLIs. What `check-exact-versions` flags is in [packages/check-exact-versions/README.md](packages/check-exact-versions/README.md). What `check-max-lines` flags is in [packages/check-max-lines/README.md](packages/check-max-lines/README.md). What `check-minimum-release-age` flags is in [packages/check-minimum-release-age/README.md](packages/check-minimum-release-age/README.md).

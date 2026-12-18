@@ -9,6 +9,18 @@ import { startMirror } from "./support/release-mirror.mjs";
 // GitHub lists newest first. The plugin walks that list oldest first.
 const releases = [
   {
+    tag_name: "release-only-v1-v2",
+    draft: false,
+    prerelease: false,
+    published_at: "2026-12-04T00:00:00Z",
+  },
+  {
+    tag_name: "release-only-v1.0.0+build-v2",
+    draft: false,
+    prerelease: false,
+    published_at: "2026-11-03T00:00:00Z",
+  },
+  {
     tag_name: "prerelease-only-v1.0.0",
     draft: false,
     prerelease: true,
@@ -57,6 +69,7 @@ test("mise search lists tools that have a published release", async () => {
       }
       assert.equal(listed.includes("toolshed:draft-only"), false, listed);
       assert.equal(listed.includes("toolshed:prerelease-only"), false, listed);
+      assert.equal(listed.includes("toolshed:release-only-v1"), false, listed);
     });
   } finally {
     await mirror.close();

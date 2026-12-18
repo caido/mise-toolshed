@@ -34,52 +34,16 @@ local function mirror_of(options)
 	return trim_slash(mirror)
 end
 
-local function is_tool_name(name)
-	return type(name) == "string" and string.match(name, "^[a-z0-9][a-z0-9-]*$") ~= nil
-end
-
-local function is_version(version)
-	if type(version) ~= "string" or version == "" then
-		return false
-	end
-	return string.find(version, "/", 1, true) == nil
-		and string.find(version, "\\", 1, true) == nil
-		and string.find(version, "..", 1, true) == nil
-		and string.find(version, "?", 1, true) == nil
-		and string.find(version, "#", 1, true) == nil
-end
+local tags = require("release_tag")
 
 local function assert_version(tool, version)
-	if not is_version(version) then
+	if not tags.is_version(version) then
 		error("not a " .. tool .. " version: " .. tostring(version))
 	end
 end
 
--- The rightmost "-v" with a tool-shaped name wins, so the version may contain "-v".
-local function parse_tool_tag(tag)
-	if type(tag) ~= "string" then
-		return nil
-	end
-	local tool, version
-	local from = 1
-	while true do
-		local sep = string.find(tag, "-v", from, true)
-		if sep == nil then
-			break
-		end
-		local candidate = string.sub(tag, 1, sep - 1)
-		local rest = string.sub(tag, sep + 2)
-		if is_tool_name(candidate) and is_version(rest) then
-			tool = candidate
-			version = rest
-		end
-		from = sep + 2
-	end
-	return tool, version
-end
-
 local function parse_tool_name(tool)
-	if not is_tool_name(tool) then
+	if not tags.is_tool_name(tool) then
 		error("unknown tool: " .. tostring(tool))
 	end
 	return tool
@@ -149,7 +113,7 @@ local function build_published_releases(pages)
 			local release = page[index]
 			local unpublished = type(release) == "table" and (release.draft == true or release.prerelease == true)
 			local tag = type(release) == "table" and not unpublished and release.tag_name or nil
-			local tool, version = parse_tool_tag(tag)
+			local tool, version = tags.parse_tool_tag(tag)
 			if tool ~= nil then
 				found[#found + 1] = { release = release, tool = tool, version = version }
 			end

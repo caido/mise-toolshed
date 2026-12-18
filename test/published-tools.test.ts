@@ -35,6 +35,12 @@ await test("a tool that exists only as a published release is listed and install
 
   const releases = [
     {
+      tag_name: "release-only-v1-v2",
+      draft: false,
+      prerelease: false,
+      published_at: "2026-12-04T00:00:00Z",
+    },
+    {
       tag_name: "release-only-v1.0.0+build-v2",
       draft: false,
       prerelease: false,
