@@ -316,6 +316,29 @@ mod tests {
   });
 });
 
+test("cfg test equals a value and empty any stay in the count", async () => {
+  const equals = `fn a() {}
+#[cfg(test = "x")]
+mod maybe {
+    fn works() {}
+}
+`;
+  const emptyAny = `fn a() {}
+#[cfg(any())]
+mod never {
+    fn works() {}
+}
+`;
+  await withRepo({ "src/eq.rs": equals, "src/any.rs": emptyAny }, async (root) => {
+    expectStdout({
+      cwd: root,
+      args: ["1"],
+      status: 1,
+      stdout: "src/any.rs:2: 5 lines exceed limit 1\nsrc/eq.rs:2: 5 lines exceed limit 1\n",
+    });
+  });
+});
+
 test("an include glob still leaves inline cfg(test) modules out of a .rs count", async () => {
   const source = `fn a() {}
 fn b() {}

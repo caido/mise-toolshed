@@ -11,7 +11,7 @@ type CfgPredicate =
 export function isCfgRequiresTest(attribute: Node): boolean {
   const predicate = parseCfgAttribute(attribute);
   if (predicate === undefined) return false;
-  return getCfgValueWithoutTest(predicate) === "false";
+  return isCfgEnabledByTest(predicate);
 }
 
 function parseCfgAttribute(attribute: Node): CfgPredicate | undefined {
@@ -31,7 +31,9 @@ function parseTokenTree(tree: Node): CfgPredicate | undefined {
   if (head.text === "all" || head.text === "any") {
     const group = rest[0];
     if (group?.type !== "token_tree" || rest.length !== 1) return undefined;
-    return { kind: head.text, items: parsePredicateList(group) };
+    const items = parsePredicateList(group);
+    if (items === undefined) return undefined;
+    return { kind: head.text, items };
   }
   if (head.text === "not") {
     const group = rest[0];
@@ -40,15 +42,20 @@ function parseTokenTree(tree: Node): CfgPredicate | undefined {
     if (item === undefined) return undefined;
     return { kind: "not", item };
   }
-  return { kind: "atom", name: head.text };
+  return undefined;
 }
 
-function parsePredicateList(tree: Node): readonly CfgPredicate[] {
+function isCfgEnabledByTest(predicate: CfgPredicate): boolean {
+  return getCfgValue(predicate, false) === "false" && getCfgValue(predicate, true) !== "false";
+}
+
+function parsePredicateList(tree: Node): readonly CfgPredicate[] | undefined {
   const items: CfgPredicate[] = [];
   for (const child of getNamedChildren(tree)) {
     if (child.type === "token_tree") {
       const nested = parseTokenTree(child);
-      if (nested !== undefined) items.push(nested);
+      if (nested === undefined) return undefined;
+      items.push(nested);
       continue;
     }
     if (child.type === "identifier") items.push({ kind: "atom", name: child.text });
@@ -56,16 +63,16 @@ function parsePredicateList(tree: Node): readonly CfgPredicate[] {
   return items;
 }
 
-function getCfgValueWithoutTest(predicate: CfgPredicate): CfgValue {
+function getCfgValue(predicate: CfgPredicate, test: boolean): CfgValue {
   switch (predicate.kind) {
     case "atom":
-      return predicate.name === "test" ? "false" : "unknown";
+      return predicate.name === "test" ? (test ? "true" : "false") : "unknown";
     case "all":
-      return getAllValue(predicate.items);
+      return getAllValue(predicate.items, test);
     case "any":
-      return getAnyValue(predicate.items);
+      return getAnyValue(predicate.items, test);
     case "not":
-      return getInvertedValue(getCfgValueWithoutTest(predicate.item));
+      return getInvertedValue(getCfgValue(predicate.item, test));
     default: {
       const unreachable: never = predicate;
       return unreachable;
@@ -73,20 +80,20 @@ function getCfgValueWithoutTest(predicate: CfgPredicate): CfgValue {
   }
 }
 
-function getAllValue(items: readonly CfgPredicate[]): CfgValue {
+function getAllValue(items: readonly CfgPredicate[], test: boolean): CfgValue {
   let unknown = false;
   for (const item of items) {
-    const value = getCfgValueWithoutTest(item);
+    const value = getCfgValue(item, test);
     if (value === "false") return "false";
     if (value === "unknown") unknown = true;
   }
   return unknown ? "unknown" : "true";
 }
 
-function getAnyValue(items: readonly CfgPredicate[]): CfgValue {
+function getAnyValue(items: readonly CfgPredicate[], test: boolean): CfgValue {
   let unknown = false;
   for (const item of items) {
-    const value = getCfgValueWithoutTest(item);
+    const value = getCfgValue(item, test);
     if (value === "true") return "true";
     if (value === "unknown") unknown = true;
   }
