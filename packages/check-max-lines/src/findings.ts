@@ -16,7 +16,7 @@ export function buildFileFindings(file: TrackedBody, limit: LineLimit): readonly
     case "unreadable":
       return [{ path: file.path, line: 1, message: "tracked path is unreadable" }];
     case "bytes": {
-      const lines = getCountedLineNumbers(file.path, file.bytes);
+      const lines = getCountedLineNumbers({ relativePath: file.path, bytes: file.bytes });
       const count = lines.length;
       if (count <= limit) return [];
       const line = lines[limit];

@@ -243,6 +243,79 @@ mod tests {
   });
 });
 
+test("a non-ASCII production line still leaves the following cfg(test) module out", async () => {
+  const source = `fn a() { let s = "é"; }
+fn b() {}
+#[cfg(test)]
+mod tests {
+    fn works() {}
+}
+`;
+  await withRepo({ "src/lib.rs": source }, async (root) => {
+    expectStdout({ cwd: root, args: ["2"], status: 0, stdout: "" });
+    expectStdout({
+      cwd: root,
+      args: ["1"],
+      status: 1,
+      stdout: "src/lib.rs:2: 2 lines exceed limit 1\n",
+    });
+  });
+});
+
+test("an inline cfg(test) module inside a function is left out", async () => {
+  const source = `fn a() {
+    #[cfg(test)]
+    mod tests {
+        fn works() {}
+    }
+}
+`;
+  await withRepo({ "src/lib.rs": source }, async (root) => {
+    expectStdout({ cwd: root, args: ["2"], status: 0, stdout: "" });
+    expectStdout({
+      cwd: root,
+      args: ["1"],
+      status: 1,
+      stdout: "src/lib.rs:6: 2 lines exceed limit 1\n",
+    });
+  });
+});
+
+test("a cfg(test) module on the same line as its attribute is left out", async () => {
+  const source = `fn a() {}
+#[cfg(test)] mod tests { fn works() {} }
+fn b() {}
+`;
+  await withRepo({ "src/lib.rs": source }, async (root) => {
+    expectStdout({ cwd: root, args: ["2"], status: 0, stdout: "" });
+    expectStdout({
+      cwd: root,
+      args: ["1"],
+      status: 1,
+      stdout: "src/lib.rs:3: 2 lines exceed limit 1\n",
+    });
+  });
+});
+
+test("a UTF-8 BOM still leaves the following cfg(test) module out", async () => {
+  const source = `\uFEFFfn a() {}
+fn b() {}
+#[cfg(test)]
+mod tests {
+    fn works() {}
+}
+`;
+  await withRepo({ "src/lib.rs": source }, async (root) => {
+    expectStdout({ cwd: root, args: ["2"], status: 0, stdout: "" });
+    expectStdout({
+      cwd: root,
+      args: ["1"],
+      status: 1,
+      stdout: "src/lib.rs:2: 2 lines exceed limit 1\n",
+    });
+  });
+});
+
 test("an include glob still leaves inline cfg(test) modules out of a .rs count", async () => {
   const source = `fn a() {}
 fn b() {}

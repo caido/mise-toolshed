@@ -16,7 +16,7 @@ const nodeBuiltins = new Set(
   builtinModules.flatMap((name) => (name.startsWith("node:") ? [name] : [name, `node:${name}`])),
 );
 
-function wasmBinaryPlugin() {
+function buildWasmBinaryPlugin() {
   return {
     name: "wasm-binary",
     setup(build) {
@@ -177,7 +177,7 @@ export async function buildPackage(packageRoot) {
     metafile: true,
     write: false,
     logLevel: "warning",
-    plugins: [toolVersionPlugin(manifest.name, manifest.version), wasmBinaryPlugin()],
+    plugins: [toolVersionPlugin(manifest.name, manifest.version), buildWasmBinaryPlugin()],
   });
   if (result.outputFiles.length !== 1) {
     throw new BuildPackageError("esbuild must emit one file");

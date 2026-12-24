@@ -1,28 +1,26 @@
 import type { Node, Tree } from "web-tree-sitter";
 import { isCfgRequiresTest } from "./cfg-requires-test.js";
 
-export type ByteRange = {
+export type IndexRange = {
   readonly start: number;
   readonly end: number;
 };
 
-export function getTestModuleRanges(tree: Tree): readonly ByteRange[] {
-  const ranges: ByteRange[] = [];
-  collectRanges(tree.rootNode, ranges);
-  return mergeRanges(ranges);
+export function getTestModuleRanges(tree: Tree): readonly IndexRange[] {
+  return getMergedRanges(getRanges(tree.rootNode));
 }
 
-function collectRanges(node: Node, ranges: ByteRange[]): void {
-  if (node.type === "source_file" || node.type === "declaration_list") {
-    collectItemRanges(node, ranges);
-    return;
+function getRanges(node: Node): IndexRange[] {
+  if (node.type === "source_file" || node.type === "declaration_list" || node.type === "block") {
+    return getItemRanges(node);
   }
-  for (const child of children(node)) collectRanges(child, ranges);
+  return getChildren(node).flatMap((child) => getRanges(child));
 }
 
-function collectItemRanges(node: Node, ranges: ByteRange[]): void {
+function getItemRanges(node: Node): IndexRange[] {
+  const ranges: IndexRange[] = [];
   let pending: Node[] = [];
-  for (const child of children(node)) {
+  for (const child of getChildren(node)) {
     if (
       child.type === "attribute_item" ||
       child.type === "line_comment" ||
@@ -39,8 +37,9 @@ function collectItemRanges(node: Node, ranges: ByteRange[]): void {
       continue;
     }
     pending = [];
-    collectRanges(child, ranges);
+    ranges.push(...getRanges(child));
   }
+  return ranges;
 }
 
 function isInlineModule(node: Node): boolean {
@@ -49,13 +48,13 @@ function isInlineModule(node: Node): boolean {
 
 function isTestModule(moduleNode: Node, pending: readonly Node[]): boolean {
   const predicates = [
-    ...pending.flatMap((attribute) => cfgAttributes(attribute)),
-    ...innerCfgAttributes(moduleNode),
+    ...pending.flatMap((attribute) => getCfgAttributes(attribute)),
+    ...getInnerCfgAttributes(moduleNode),
   ];
   return predicates.some((attribute) => isCfgRequiresTest(attribute));
 }
 
-function cfgAttributes(attributeItem: Node): Node[] {
+function getCfgAttributes(attributeItem: Node): Node[] {
   const attribute = attributeItem.namedChild(0);
   if (attribute?.type !== "attribute") return [];
   const name = attribute.namedChild(0);
@@ -63,20 +62,20 @@ function cfgAttributes(attributeItem: Node): Node[] {
   return [attribute];
 }
 
-function innerCfgAttributes(moduleNode: Node): Node[] {
+function getInnerCfgAttributes(moduleNode: Node): Node[] {
   const body = moduleNode.childForFieldName("body");
   if (body === null) return [];
   const attributes: Node[] = [];
-  for (const child of children(body)) {
+  for (const child of getChildren(body)) {
     if (child.type !== "inner_attribute_item") continue;
-    attributes.push(...cfgAttributes(child));
+    attributes.push(...getCfgAttributes(child));
   }
   return attributes;
 }
 
-function mergeRanges(ranges: readonly ByteRange[]): ByteRange[] {
+function getMergedRanges(ranges: readonly IndexRange[]): IndexRange[] {
   const sorted = ranges.toSorted((left, right) => left.start - right.start);
-  const merged: ByteRange[] = [];
+  const merged: IndexRange[] = [];
   for (const range of sorted) {
     const last = merged[merged.length - 1];
     if (last !== undefined && range.start <= last.end) {
@@ -88,7 +87,7 @@ function mergeRanges(ranges: readonly ByteRange[]): ByteRange[] {
   return merged;
 }
 
-function children(node: Node): Node[] {
+function getChildren(node: Node): Node[] {
   const list: Node[] = [];
   for (let index = 0; index < node.childCount; index += 1) {
     const child = node.child(index);

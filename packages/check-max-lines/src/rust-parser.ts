@@ -6,7 +6,7 @@ let parser: Parser | undefined;
 let setup: Promise<void> | undefined;
 
 export async function setupRustParser(): Promise<void> {
-  if (setup === undefined) setup = startParser();
+  if (setup === undefined) setup = setupParser();
   await setup;
 }
 
@@ -17,7 +17,7 @@ export function parseRust(source: string): Tree | undefined {
   return tree;
 }
 
-async function startParser(): Promise<void> {
+async function setupParser(): Promise<void> {
   try {
     await Parser.init({ wasmBinary: runtimeWasm });
     const language = await Language.load(rustWasm);
