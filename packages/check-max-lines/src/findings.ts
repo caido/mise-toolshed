@@ -1,4 +1,4 @@
-import { getLineCount } from "./line-count.js";
+import { getCountedLineNumbers } from "./line-count.js";
 import type { LineLimit } from "./parse-argv.js";
 
 export type LineFinding = {
@@ -16,12 +16,15 @@ export function buildFileFindings(file: TrackedBody, limit: LineLimit): readonly
     case "unreadable":
       return [{ path: file.path, line: 1, message: "tracked path is unreadable" }];
     case "bytes": {
-      const count = getLineCount(file.bytes);
+      const lines = getCountedLineNumbers(file.path, file.bytes);
+      const count = lines.length;
       if (count <= limit) return [];
+      const line = lines[limit];
+      if (line === undefined) return [];
       return [
         {
           path: file.path,
-          line: limit + 1,
+          line,
           message: `${count} lines exceed limit ${limit}`,
         },
       ];

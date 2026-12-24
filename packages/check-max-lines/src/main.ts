@@ -15,7 +15,7 @@ switch (argv.kind) {
     process.exitCode = 1;
     break;
   case "scan": {
-    const result = getTrackedFindings({
+    const result = await getTrackedFindings({
       cwd: process.cwd(),
       limit: argv.limit,
       selection: argv.selection,

@@ -16,6 +16,22 @@ const nodeBuiltins = new Set(
   builtinModules.flatMap((name) => (name.startsWith("node:") ? [name] : [name, `node:${name}`])),
 );
 
+function wasmBinaryPlugin() {
+  return {
+    name: "wasm-binary",
+    setup(build) {
+      build.onLoad({ filter: /\.wasm$/ }, async (args) => {
+        const bytes = await readFile(args.path);
+        const encoded = Buffer.from(bytes).toString("base64");
+        return {
+          contents: `export default Uint8Array.from(Buffer.from(${JSON.stringify(encoded)}, "base64"));\n`,
+          loader: "js",
+        };
+      });
+    },
+  };
+}
+
 function toolVersionPlugin(name, version) {
   return {
     name: "tool-version",
@@ -68,15 +84,20 @@ async function readManifest(packageRoot) {
 
 function typecheck(packageRoot) {
   const tsc = path.join(repoRoot, "node_modules/typescript/lib/tsc.js");
+  const inputs = [
+    path.join(packageRoot, "src/main.ts"),
+    path.join(repoRoot, "scripts/tool-version.d.ts"),
+  ];
+  const wasmTypes = path.join(packageRoot, "src/wasm.d.ts");
+  try {
+    realpathSync(wasmTypes);
+    inputs.push(wasmTypes);
+  } catch {
+    // Packages without wasm imports have no wasm.d.ts.
+  }
   const result = spawnSync(
     process.execPath,
-    [
-      tsc,
-      ...compilerArgs(parseCompilerOptions(repoRoot), repoRoot),
-      "--ignoreConfig",
-      path.join(packageRoot, "src/main.ts"),
-      path.join(repoRoot, "scripts/tool-version.d.ts"),
-    ],
+    [tsc, ...compilerArgs(parseCompilerOptions(repoRoot), repoRoot), "--ignoreConfig", ...inputs],
     { encoding: "utf8", cwd: packageRoot },
   );
   if (result.status !== 0) {
@@ -156,7 +177,7 @@ export async function buildPackage(packageRoot) {
     metafile: true,
     write: false,
     logLevel: "warning",
-    plugins: [toolVersionPlugin(manifest.name, manifest.version)],
+    plugins: [toolVersionPlugin(manifest.name, manifest.version), wasmBinaryPlugin()],
   });
   if (result.outputFiles.length !== 1) {
     throw new BuildPackageError("esbuild must emit one file");

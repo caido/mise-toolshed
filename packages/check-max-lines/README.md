@@ -18,7 +18,7 @@ Paths are relative to the current directory. A subdirectory lists the tracked fi
 
 ## Lines
 
-Every line counts, including comments and blank lines. A line ends at `\n`. The bytes after the last `\n` count as a line when the file does not end in `\n`. An empty file has 0 lines. `\r\n` is one line break.
+Every line counts, including comments and blank lines, except inline modules in `.rs` files whose `cfg` requires `test`, which are left out of the count by default. A line ends at `\n`. The bytes after the last `\n` count as a line when the file does not end in `\n`. An empty file has 0 lines. `\r\n` is one line break.
 
 The finding line is the first line past the limit. The message is `<count> lines exceed limit <limit>`.
 

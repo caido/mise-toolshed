@@ -25,7 +25,9 @@
     "packages/check-exact-versions/src/**/*.ts",
     "packages/check-lockfiles/src/**/*.ts",
     "packages/check-max-lines/src/**/*.ts",
+    "packages/check-max-lines/src/wasm.d.ts",
     "packages/check-max-lines/test/globs.test.ts",
+    "packages/check-max-lines/test/rust-tests.test.ts",
     "packages/check-minimum-release-age/src/**/*.ts"
   ]
 }
