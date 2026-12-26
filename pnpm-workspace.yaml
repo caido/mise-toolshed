@@ -3,6 +3,7 @@ packages:
 includeWorkspaceRoot: true
 allowBuilds:
   esbuild: true
+  tree-sitter-rust: false
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - "@caido/*"

@@ -8,6 +8,7 @@ import {
   type TrackedBody,
 } from "./findings.js";
 import type { LineLimit } from "./parse-argv.js";
+import { setupRustParser } from "./rust-parser.js";
 import { isSelectedPath, type FileSelection } from "./select-path.js";
 
 const GIT_LS_FILES_MAX_BUFFER = 64 * 1024 * 1024;
@@ -16,13 +17,14 @@ export type TrackedFindings =
   | { readonly kind: "findings"; readonly findings: readonly LineFinding[] }
   | { readonly kind: "error"; readonly message: string };
 
-export function getTrackedFindings(input: {
+export async function getTrackedFindings(input: {
   readonly cwd: string;
   readonly limit: LineLimit;
   readonly selection: FileSelection;
-}): TrackedFindings {
+}): Promise<TrackedFindings> {
   const listed = getTrackedPaths(input.cwd);
   if (listed.kind === "error") return listed;
+  await setupRustParser();
   const findings: LineFinding[] = [];
   for (const relativePath of listed.paths) {
     if (!isSelectedPath(relativePath, input.selection)) continue;
